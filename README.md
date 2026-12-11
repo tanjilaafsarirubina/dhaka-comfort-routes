@@ -2,7 +2,7 @@
 
 **Live demo: https://tanjilaafsarirubina.github.io/dhaka-comfort-routes/** (works best on a phone)
 
-A prototype walking router for Dhaka. It steers pedestrians around streets that other people reported as uncomfortable, and it keeps the people who report anonymous. It is part of our undergraduate thesis at BRAC University, *A Privacy-Preserving Crowdsensing Framework for Subjective Urban Safety and Navigation in Dhaka*.
+A prototype walking router for Dhaka. It steers pedestrians around streets that other people reported as uncomfortable, and it keeps the people who report anonymous. It is part of our undergraduate thesis at BRAC University, *A Privacy-Preserving Crowdsensing Framework for Subjective Urban Safety and Navigation in Bangladesh*. This phase focuses on Dhaka.
 
 <img src="assets/screenshot.jpg" width="270" alt="The app on a phone: a comfort-aware route and the shortest route across Badda, with walking times">
 
@@ -14,11 +14,17 @@ A prototype walking router for Dhaka. It steers pedestrians around streets that 
 - **How it works:** the privacy design in plain language, with a live test of what one phone, or five phones, can do to the map.
 - **Areas:** Badda, Dhanmondi, Gulshan–Banani, Mirpur and Mohammadpur. Switch areas from the header.
 
+## Pilot (from December 2026)
+
+**Pilot page: https://tanjilaafsarirubina.github.io/dhaka-comfort-routes/pilot/**
+
+The pilot runs around BRAC University in Badda, for volunteers who have an invite code from the research team. Reports sent from the pilot page are real: they go to the team's pilot server, which stores only the street, what was ticked and the time rounded down to 15 minutes. Every Monday it publishes the map with privacy noise and deletes the raw reports. Anyone can look at the published map; only volunteers with a code can send reports.
+
 ## Demo data
 
 The street maps are real OpenStreetMap data from September 2026. The reports are **simulated** from map features, so the flagged streets do not describe how any real street feels.
 
-In this demo the token issuer and the report server run inside the page, so nothing you enter is sent anywhere. Only your route preferences are saved, in your own browser.
+In the demo (the main link above) the token issuer and the report server run inside the page, so nothing you enter is sent anywhere. Only your route preferences are saved, in your own browser.
 
 ## How it works
 
