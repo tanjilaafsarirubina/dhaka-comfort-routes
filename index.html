@@ -7,7 +7,7 @@
 <title>Dhaka Comfort Routes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500;600;700&family=Hind+Siliguri:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500..700&family=Hind+Siliguri:wght@400;500;600&display=swap">
 <style>
 /* required styles */
 
@@ -671,261 +671,381 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		}
 	}
 
-/* Dhaka Comfort Routes — app styles. Every colour is a token so the map and panels follow the viewer's theme. */
+/* Dhaka Comfort Routes: interface styles (redesigned 15 Dec 2026).
+ * Map first: on phones the map fills the screen, with a bottom sheet and a tab bar; on wide screens the panel sits
+ * on the left. Every colour is a token, so the map (drawn from these tokens in app.js) and the panels follow the theme.
+ * Green comes from the Bangladesh flag and marks the comfort route; amber to crimson marks reported discomfort. */
 :root {
   --font-display: 'Anek Bangla', 'Hind Siliguri', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-body: 'Hind Siliguri', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --bg: #eef1ee;
+  --bg: #e7eee9;
   --panel: #ffffff;
-  --panel-2: #f5f7f5;
-  --ink: #1b2224;
-  --ink-2: #465155;
-  --muted: #5f6a6d;   /* ≥ 4.7:1 on every light surface (WCAG 2.2 AA) */
-  --line: #dde2dd;
-  --accent: #0f7a68;
-  --accent-ink: #ffffff;
-  --accent-soft: #e0f0eb;
-  --shortest: #3b4350;
-  --warn-1: #e49251;
-  --warn-2: #c9651f;
-  --warn-3: #9a3f0f;
-  --map-land: #edf0ec;
-  --map-building: #dce1db;
-  --map-water: #c7dce6;
-  --map-green: #d3e4ce;
-  --map-campus: #e6e0f0;
+  --panel-2: #f0f5f2;
+  --ink: #12261f;
+  --ink-2: #3c5148;
+  --muted: #586b63;        /* ≥ 5:1 on the panels (WCAG 2.2 AA) */
+  --line: #d5dfd9;
+  --green: #006a4e;        /* comfort route and main actions */
+  --on-green: #ffffff;
+  --green-soft: #dcefe5;
+  --accent: var(--green);  /* names the map code reads */
+  --accent-ink: var(--on-green);
+  --accent-soft: var(--green-soft);
+  --shortest: #4a5662;
+  --warn-1: #e39a32;
+  --warn-2: #d65527;
+  --warn-3: #a3122b;
+  --map-land: #ecf1ed;
+  --map-building: #dbe3dd;
+  --map-water: #bcd7e2;
+  --map-green: #cde4d1;
+  --map-campus: #e4e0f1;
   --map-road: #ffffff;
-  --map-casing: #c3c9c2;
-  --map-major: #fffcf2;
-  --map-path: #c9d0c8;
+  --map-casing: #c1cbc4;
+  --map-major: #fffdf4;
+  --map-path: #c5cfc8;
   --halo: #ffffff;
-  --shadow: 0 1px 2px rgba(18, 32, 30, 0.08), 0 6px 20px rgba(18, 32, 30, 0.07);
-  --radius: 14px;
+  --lift: 0 10px 30px rgba(18, 38, 31, 0.18);
+  --lift-up: 0 -8px 26px rgba(18, 38, 31, 0.14);
+  --r-lg: 22px;
+  --r-md: 14px;
+  --nav-h: 62px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #111516;
-    --panel: #1d2325;
-    --panel-2: #232a2c;
-    --ink: #edf2f1;
-    --ink-2: #c1cbca;
-    --muted: #9aa5a7;   /* ≥ 4.9:1 on every dark surface */
-    --line: #2d3537;
-    --accent: #3fc9ae;
-    --accent-ink: #0a1d19;
-    --accent-soft: #163a33;
-    --shortest: #b6bfca;
-    --warn-1: #b5541f;
-    --warn-2: #e0793a;
-    --warn-3: #f5b27c;
-    --map-land: #1b2022;
-    --map-building: #252c2e;
-    --map-water: #15303a;
-    --map-green: #1c2c23;
-    --map-campus: #29243a;
-    --map-road: #3b4448;
-    --map-casing: #121617;
-    --map-major: #4d575c;
-    --map-path: #353d40;
-    --halo: #111516;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+    --bg: #0a1310;
+    --panel: #111e19;
+    --panel-2: #172821;
+    --ink: #e6f1eb;
+    --ink-2: #b8cbc1;
+    --muted: #93a79e;      /* ≥ 6:1 on the dark panels */
+    --line: #22352d;
+    --green: #3ccf9b;
+    --on-green: #052016;
+    --green-soft: #133829;
+    --shortest: #b3c0cc;
+    --warn-1: #a8661f;
+    --warn-2: #e0763b;
+    --warn-3: #ff9a8b;
+    --map-land: #13201a;
+    --map-building: #1b2a23;
+    --map-water: #12303a;
+    --map-green: #172f25;
+    --map-campus: #262339;
+    --map-road: #30413a;
+    --map-casing: #0a1410;
+    --map-major: #44564e;
+    --map-path: #2b3a33;
+    --halo: #0a1310;
+    --lift: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --lift-up: 0 -8px 26px rgba(0, 0, 0, 0.4);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111516;
-  --panel: #1d2325;
-  --panel-2: #232a2c;
-  --ink: #edf2f1;
-  --ink-2: #c1cbca;
-  --muted: #9aa5a7;   /* ≥ 4.9:1 on every dark surface */
-  --line: #2d3537;
-  --accent: #3fc9ae;
-  --accent-ink: #0a1d19;
-  --accent-soft: #163a33;
-  --shortest: #b6bfca;
-  --warn-1: #b5541f;
-  --warn-2: #e0793a;
-  --warn-3: #f5b27c;
-  --map-land: #1b2022;
-  --map-building: #252c2e;
-  --map-water: #15303a;
-  --map-green: #1c2c23;
-  --map-campus: #29243a;
-  --map-road: #3b4448;
-  --map-casing: #121617;
-  --map-major: #4d575c;
-  --map-path: #353d40;
-  --halo: #111516;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+  --bg: #0a1310; --panel: #111e19; --panel-2: #172821; --ink: #e6f1eb; --ink-2: #b8cbc1; --muted: #93a79e; --line: #22352d;
+  --green: #3ccf9b; --on-green: #052016; --green-soft: #133829; --shortest: #b3c0cc;
+  --warn-1: #a8661f; --warn-2: #e0763b; --warn-3: #ff9a8b;
+  --map-land: #13201a; --map-building: #1b2a23; --map-water: #12303a; --map-green: #172f25; --map-campus: #262339;
+  --map-road: #30413a; --map-casing: #0a1410; --map-major: #44564e; --map-path: #2b3a33; --halo: #0a1310;
+  --lift: 0 10px 30px rgba(0, 0, 0, 0.45); --lift-up: 0 -8px 26px rgba(0, 0, 0, 0.4);
 }
 
-html { height: 100%; box-sizing: border-box; }
+html { height: 100%; box-sizing: border-box; -webkit-text-size-adjust: 100%; }
 *, *::before, *::after { box-sizing: inherit; }
-body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
 button, input, select { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2.5px solid var(--green); outline-offset: 2px; }
+[hidden] { display: none !important; }    /* the hidden attribute must beat every class rule */
+a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }   /* links never rely on colour alone */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+svg { flex: none; }
 
-#app { height: 100%; display: flex; flex-direction: column; gap: 12px; padding-inline: 16px; padding-block: 12px; }
+/* ---------- frame: phones first */
+#app {
+  position: fixed; inset: 0; display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "bar" "map" "sheet" "nav";
+}
+.bar { grid-area: bar; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); background: var(--panel); border-bottom: 1px solid var(--line); }
+.mapcard { grid-area: map; position: relative; z-index: 0; min-height: 0; background: var(--map-land); }
+#map { position: absolute; inset: 0; background: var(--map-land); }
+.sheet { grid-area: sheet; position: relative; z-index: 2; display: flex; flex-direction: column; margin-top: -18px;
+  background: var(--panel); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--lift-up); min-height: 0; }
+.sheet-body { overflow: auto; overscroll-behavior: contain; max-height: 46vh; max-height: 46dvh; }
+#app[data-sheet="min"] .sheet-body { display: none; }
+.tabs { grid-area: nav; z-index: 3; background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.tabrow { display: grid; grid-template-columns: repeat(4, 1fr); }
 
-/* header */
-.bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* ---------- header */
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.brand svg { flex: none; }
-.brand h1 { margin: 0; font-family: var(--font-display); font-weight: 650; font-size: clamp(1.05rem, 4.4vw, 1.28rem); line-height: 1.1; letter-spacing: -0.01em; text-wrap: balance; }
-.brand p { margin: 0; color: var(--muted); font-size: 0.8rem; letter-spacing: 0.02em; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.brand-text { min-width: 0; }
+.brand h1 { margin: 0; font-family: var(--font-display); font-weight: 650; font-size: 1.08rem; line-height: 1.15; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { margin: 1px 0 0; display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
 .area-pick { position: relative; display: inline-flex; align-items: center; }
-.area-pick select { appearance: none; -webkit-appearance: none; font: inherit; color: var(--ink-2); font-weight: 600; letter-spacing: 0.01em;
-  background: transparent; border: 1px solid transparent; border-radius: 7px; padding: 1px 18px 1px 5px; margin-left: -5px; cursor: pointer; }
-.area-pick select:hover, .area-pick select:focus-visible { border-color: var(--line); background: var(--panel); }
-.area-pick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.area-pick select:disabled { cursor: progress; opacity: 0.7; }
+.area-pick select { appearance: none; -webkit-appearance: none; font: inherit; font-weight: 600; color: var(--ink-2);
+  background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 1px 18px 1px 6px; margin-left: -6px; cursor: pointer; }
+.area-pick select:hover, .area-pick select:focus-visible { border-color: var(--line); background: var(--panel-2); }
+.area-pick select:disabled { cursor: default; }
+.area-pick select:disabled + * { display: none; }
 .area-pick::after { content: ""; position: absolute; right: 6px; top: 50%; width: 6px; height: 6px; margin-top: -5px; pointer-events: none;
   border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: rotate(45deg); }
+.area-pick:has(select:disabled)::after { display: none; }
+.area-pick:has(select:disabled) select { padding-right: 6px; }
 .area-pick select option { color: var(--ink); background: var(--panel); }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.demo-pill { display: inline-block; padding: 0 7px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink-2); font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: 1px; }
-.timebtn { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px 6px 9px; cursor: pointer; font-weight: 500; font-size: 0.88rem; }
+.demo-pill { display: inline-block; padding: 0 8px; border-radius: 999px; background: var(--green-soft); color: var(--ink); font-size: 0.74rem; font-weight: 600; line-height: 1.6; }
+.timebtn { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); background: var(--panel);
+  border-radius: 999px; padding: 6px 13px 6px 10px; cursor: pointer; font-weight: 500; font-size: 0.86rem; }
 .timebtn svg { width: 18px; height: 18px; }
+.timebtn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
 
-/* layout */
-.layout { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.mapcard { position: relative; flex: 1 1 56%; min-height: 230px; border-radius: var(--radius); overflow: hidden; background: var(--map-land); box-shadow: var(--shadow); border: 1px solid var(--line); }
-#map { position: absolute; inset: 0; background: var(--map-land); }
-.sheet { flex: 1 1 44%; min-height: 0; overflow: auto; background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--line); }
-@media (min-width: 900px) {
-  .layout { flex-direction: row; }
-  .sheet { order: -1; flex: 0 0 390px; }
-  .mapcard { flex: 1 1 auto; }
-}
+/* ---------- tab bar */
+.tabs button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: var(--nav-h); border: 0; background: none; padding: 7px 2px 8px; cursor: pointer; color: var(--muted); font-size: 0.76rem; font-weight: 500; }
+.tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabs svg circle { fill: var(--panel); }
+.tabs button::before { content: ""; position: absolute; top: 6px; left: 50%; width: 56px; height: 30px; margin-left: -28px; border-radius: 999px; background: transparent; z-index: -1; }
+.tabs button { isolation: isolate; }
+.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+.tabs button[aria-selected="true"] svg { stroke: var(--green); }
+.tabs button[aria-selected="true"] svg circle { fill: var(--green-soft); }
+.tabs button[aria-selected="true"]::before { background: var(--green-soft); }
 
-/* tabs */
-.tabs { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--panel); border-bottom: 1px solid var(--line); }
-.tabs button { border: 0; background: none; padding: 11px 2px 9px; cursor: pointer; color: var(--muted); font-weight: 500; font-size: clamp(0.78rem, 3.3vw, 0.88rem); white-space: nowrap; border-bottom: 2px solid transparent; }
-.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-[hidden] { display: none !important; }
-a { text-decoration: underline; text-underline-offset: 2px; }   /* links must not rely on colour alone (WCAG 1.4.1) */   /* the hidden attribute must win over class display rules (tabs, toast, test results) */
-.panel { display: flex; flex-direction: column; gap: 14px; padding-inline: 16px; padding-block: 14px 18px; }
-.panel h2 { margin: 0; font-family: var(--font-display); font-size: 1.05rem; font-weight: 650; text-wrap: balance; }
-.hint { margin: 0; color: var(--ink-2); font-size: 0.9rem; }
+/* ---------- sheet grabber (phones) */
+.grabber { flex: none; display: block; width: 100%; height: 22px; border: 0; background: none; cursor: pointer; position: relative; }
+.grabber::after { content: ""; position: absolute; left: 50%; top: 9px; width: 42px; height: 5px; margin-left: -21px; border-radius: 99px; background: var(--line); }
+.grabber:hover::after { background: var(--muted); }
+
+/* ---------- panels */
+.panel { display: flex; flex-direction: column; gap: 16px; padding: 4px 18px 22px; }
+.panel h2 { margin: 0; font-family: var(--font-display); font-size: 1.28rem; font-weight: 650; line-height: 1.2; text-wrap: balance; }
+.panel h3 { margin: 0; font-family: var(--font-display); font-size: 1.02rem; font-weight: 650; }
+.hint { margin: 0; color: var(--ink-2); font-size: 0.92rem; }
 .small { font-size: 0.8rem; color: var(--muted); margin: 0; }
-.label { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-
-/* from / to */
-.places { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; }
-.places label { font-weight: 600; font-size: 0.85rem; }
-.places select { width: 100%; min-width: 0; padding: 7px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2); }
+.label, .glabel { margin: 0 0 8px; font-size: 0.86rem; font-weight: 600; color: var(--ink-2); }
+.glabel span { font-weight: 400; color: var(--muted); margin-left: 4px; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.btn { border: 1px solid var(--line); background: var(--panel-2); border-radius: 9px; padding: 7px 12px; cursor: pointer; font-weight: 500; font-size: 0.88rem; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* route comparison */
-.status { display: flex; gap: 8px; align-items: flex-start; font-size: 0.86rem; color: var(--ink-2); background: var(--panel-2); border-radius: 10px; padding: 9px 11px; }
-.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.rcard { border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.rcard.comfort { background: var(--accent-soft); border-color: transparent; }
-.rcard .swatch { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 0.86rem; }
-.swatch i { display: inline-block; width: 20px; height: 0; border-top: 4px solid var(--accent); border-radius: 2px; }
-.swatch i.dash { border-top: 3px dashed var(--shortest); }
-.rcard .big { font-family: var(--font-display); font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; }
-.rcard .meta { font-size: 0.82rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.gain { display: flex; flex-wrap: wrap; gap: 6px; }
-.tag { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 9px; font-size: 0.8rem; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.tag.good { background: var(--accent-soft); border-color: transparent; color: var(--ink); }
-.why { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
-.why ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.why li { display: flex; justify-content: space-between; gap: 10px; font-size: 0.87rem; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line);
+  background: var(--panel); border-radius: 12px; padding: 7px 14px; cursor: pointer; font-weight: 500; font-size: 0.9rem; }
+.btn:hover { background: var(--panel-2); }
+.btn.primary { background: var(--green); border-color: var(--green); color: var(--on-green); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
+.btn.wide { width: 100%; min-height: 50px; font-size: 1rem; border-radius: var(--r-md); }
+.btn:disabled { opacity: 0.42; cursor: not-allowed; filter: none; }
+.iconbtn { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; cursor: pointer; }
+.iconbtn svg { width: 22px; height: 22px; fill: none; stroke: var(--ink-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.linkbtn { align-self: flex-start; border: 0; background: none; padding: 4px 0; cursor: pointer; color: var(--ink-2); font-size: 0.86rem; font-weight: 500;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.linkbtn:hover { text-decoration-color: currentColor; }
+
+/* ---------- route: start and destination */
+.places { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 8px 10px; align-items: center; }
+.places .swap { grid-column: 2; grid-row: 1 / span 2; }
+.field { display: flex; align-items: center; gap: 10px; min-width: 0; height: 46px; padding: 0 6px 0 10px; border-radius: 12px; background: var(--panel-2); }
+.field select { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; padding: 0 4px; font-size: 0.95rem; cursor: pointer; text-overflow: ellipsis; }
+.field select:focus-visible { outline-offset: -2px; border-radius: 8px; }
+.dot { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 0.72rem; font-weight: 700; flex: none; }
+.dot.a { background: var(--ink); color: var(--panel); }
+.dot.b { background: var(--green); color: var(--on-green); }
+
+/* ---------- route: the trade-off sentence is the one loud thing on the screen */
+.status { margin: 2px 0 0; font-family: var(--font-display); font-weight: 650; font-size: clamp(1.32rem, 5.2vw, 1.6rem); line-height: 1.16; letter-spacing: -0.012em; text-wrap: balance; }
+.status:empty { display: none; }
+.cards { display: flex; flex-direction: column; }
+.rrow { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 11px 0; border-top: 1px solid var(--line); }
+.rrow:last-child { border-bottom: 1px solid var(--line); }
+.rname { display: flex; flex-direction: column; font-weight: 600; font-size: 0.95rem; min-width: 0; }
+.rname span { font-weight: 400; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rtime { font-family: var(--font-display); font-weight: 650; font-size: 1.22rem; font-variant-numeric: tabular-nums; }
+.rrow.comfort .rtime { color: var(--green); }
+.swatch { display: inline-flex; align-items: center; gap: 7px; }
+.swatch i { display: inline-block; width: 26px; height: 0; border-top: 5px solid var(--green); border-radius: 3px; }
+.swatch i.dash { border-top: 4px dotted var(--shortest); border-radius: 0; }
+.gain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gain:empty { display: none; }
+.tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 11px; font-size: 0.82rem; background: var(--panel-2); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tag.good { background: var(--green-soft); color: var(--ink); font-weight: 500; }
+.using { display: block; width: 100%; font-size: 0.84rem; color: var(--muted); }
+.using .linkbtn { display: inline; padding: 0 0 0 2px; font-size: inherit; }
+.why { display: flex; flex-direction: column; gap: 10px; }
+.why ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.why li { display: flex; justify-content: space-between; gap: 10px; font-size: 0.88rem; }
 .why li span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* report */
-.street { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
-.street strong { font-size: 0.98rem; }
-.level { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
-.chips { display: flex; flex-wrap: wrap; gap: 7px; }
-.chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 11px; cursor: pointer; font-size: 0.86rem; }
-.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+/* ---------- details on demand */
+.more { border-top: 1px solid var(--line); padding-top: 4px; }
+.more > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; cursor: pointer; list-style: none;
+  font-size: 0.9rem; font-weight: 600; color: var(--ink-2); }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border-right: 1.8px solid var(--muted); border-bottom: 1.8px solid var(--muted); transform: rotate(45deg) translateY(-2px); }
+.more[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
+.more > :not(summary) { margin-top: 8px; }
+
+/* ---------- report */
+.street { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: var(--r-md); background: var(--panel-2); }
+.street strong { font-size: 1.05rem; font-weight: 600; }
+.street .smeta { font-size: 0.82rem; color: var(--muted); }
+.street .sstat { margin: 6px 0 0; font-size: 0.88rem; color: var(--ink-2); }
+.street ul { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: 0.86rem; }
+.street.empty { flex-direction: row; align-items: center; gap: 12px; background: none; border: 1.5px dashed var(--line); color: var(--ink-2); font-size: 0.95rem; }
+.street.empty::before { content: ""; flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--green);
+  background: radial-gradient(circle, var(--green) 0 4px, transparent 5px); }
+.level { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 7px; vertical-align: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 38px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 13px; cursor: pointer; font-size: 0.88rem; }
+.chip[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--on-green); font-weight: 500; }
 .tokens { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--ink-2); }
 .dots { display: flex; gap: 4px; }
-.dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
-.dots i.on { background: var(--accent); }
-.pending { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 0.85rem; color: var(--ink-2);
-  background: var(--panel-2); border-radius: 10px; padding: 9px 11px; }
-.pending[hidden] { display: none; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--green); }
+.pending { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 0.86rem; color: var(--ink-2);
+  background: var(--green-soft); border-radius: 12px; padding: 10px 12px; }
 .pending span { flex: 1 1 220px; }
 .privacy { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.privacy div { background: var(--panel-2); border-radius: 10px; padding: 9px 11px; font-size: 0.82rem; }
-.privacy b { display: block; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.privacy div { background: var(--panel-2); border-radius: 12px; padding: 10px 12px; font-size: 0.84rem; }
+.privacy b { display: block; font-size: 0.84rem; color: var(--ink); margin-bottom: 2px; }
+.invite { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--line); }
+.invite label { font-size: 0.86rem; font-weight: 600; color: var(--ink-2); }
+.invite input { flex: 1 1 140px; min-width: 0; font-size: 1rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 8px 11px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
 
-/* priorities */
+/* ---------- priorities */
 .presets { display: grid; gap: 8px; }
-.preset { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
-.preset input { margin-top: 4px; accent-color: var(--accent); }
-.preset strong { display: block; font-size: 0.93rem; }
-.preset span { font-size: 0.8rem; color: var(--muted); }
-.preset:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-.sliders { display: grid; gap: 9px; }
-.slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; font-size: 0.86rem; }
-.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
-.slider output { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.8rem; }
-.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.seg button { border: 0; background: var(--panel); padding: 8px; cursor: pointer; font-size: 0.87rem; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.evidence { font-size: 0.8rem; color: var(--muted); margin: 0; }
+.preset { display: flex; gap: 12px; align-items: flex-start; border: 1.5px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; cursor: pointer; }
+.preset input { margin-top: 4px; accent-color: var(--green); width: 17px; height: 17px; }
+.preset strong { display: block; font-size: 0.95rem; }
+.preset span { font-size: 0.82rem; color: var(--muted); }
+.preset:has(input:checked) { border-color: var(--green); background: var(--green-soft); }
+.sliders { display: grid; gap: 10px; }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; font-size: 0.9rem; }
+.slider > label { font-weight: 500; }
+.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--green); }
+.slider output { color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 0.86rem; }
+.slider .evidence { grid-column: 1 / -1; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; border-radius: 12px; background: var(--panel-2); }
+.seg button { min-height: 38px; border: 0; background: transparent; border-radius: 9px; padding: 6px 8px; cursor: pointer; font-size: 0.9rem; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(18, 38, 31, 0.14); }
+.evidence { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; }
 
-/* how it works */
-.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; counter-reset: step; }
-.steps li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 0.88rem; }
-.steps li::before { counter-increment: step; content: counter(step); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--ink); font-weight: 600; font-size: 0.8rem; }
-.steps b { display: block; }
-.attack { border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; display: flex; flex-direction: column; gap: 9px; }
-.attack .result { font-size: 0.86rem; background: var(--panel-2); border-radius: 9px; padding: 8px 10px; }
+/* ---------- how it works (a real sequence, so it is numbered) */
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; font-size: 0.9rem; color: var(--ink-2); }
+.steps li::before { counter-increment: step; content: counter(step); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--green); color: var(--on-green); font-weight: 700; font-size: 0.8rem; }
+.steps b { display: block; color: var(--ink); font-size: 0.95rem; }
+.attack { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--r-md); background: var(--panel-2); }
+.attack .result { font-size: 0.88rem; background: var(--panel); border-radius: 10px; padding: 10px 12px; }
+.pilot-note { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: var(--r-md); background: var(--panel-2); font-size: 0.88rem; }
+.pilot-note p { margin: 0; }
 
-/* map overlays */
-.legend { position: absolute; left: 10px; bottom: 10px; z-index: 500; background: var(--panel); color: var(--ink-2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; font-size: 0.74rem; display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow); max-width: calc(100% - 20px); }
+/* ---------- map overlays */
+.maphint { position: absolute; top: 12px; left: 12px; right: 60px; z-index: 500; pointer-events: none; }
+.maphint span { display: inline-block; background: var(--panel); color: var(--ink); border-radius: 999px; padding: 6px 13px; font-size: 0.84rem; font-weight: 500; box-shadow: var(--lift); }
+.legend { position: absolute; left: 12px; bottom: 30px; z-index: 500; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; max-width: calc(100% - 24px);
+  background: var(--panel); color: var(--ink-2); border-radius: 12px; padding: 7px 11px; font-size: 0.74rem; box-shadow: var(--lift); }
 .legend .ramp { display: flex; align-items: center; gap: 4px; }
-.legend .ramp i { width: 16px; height: 5px; border-radius: 2px; }
-.legend .lines { display: flex; gap: 10px; flex-wrap: wrap; }
-.maphint { position: absolute; top: 10px; left: 10px; right: 58px; z-index: 500; pointer-events: none; }
-.maphint span { display: inline-block; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; font-size: 0.8rem; box-shadow: var(--shadow); }
-.pin { width: 28px; height: 28px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); display: grid; place-items: center; border: 2px solid var(--halo); box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.legend .ramp span { margin-right: 3px; }
+.legend .ramp i { width: 15px; height: 5px; border-radius: 3px; }
+.legend .lines { display: flex; gap: 12px; }
+.legend .swatch i { width: 18px; border-top-width: 4px; }
+.legend .swatch i.dash { border-top-width: 3px; }
+.pin { width: 30px; height: 30px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); display: grid; place-items: center; border: 2.5px solid var(--halo); box-shadow: 0 3px 8px rgba(0, 0, 0, .28); }
 .pin b { transform: rotate(45deg); font-size: 12px; font-family: var(--font-body); }
 .pin.a { background: var(--ink); color: var(--panel); }
-.pin.b { background: var(--accent); color: var(--accent-ink); }
+.pin.b { background: var(--green); color: var(--on-green); }
 .leaflet-container { font-family: var(--font-body); background: var(--map-land); }
-.leaflet-control-attribution { background: var(--panel) !important; color: var(--muted) !important; font-size: 10px !important; }
+.leaflet-bottom { bottom: 18px; }   /* phones: clear the bottom sheet's rounded top, which overlaps the map */
+.leaflet-top.leaflet-right { top: 4px; right: 4px; }
+.leaflet-bar { border: 0 !important; border-radius: 12px !important; overflow: hidden; box-shadow: var(--lift) !important; }
+.leaflet-bar a { width: 38px !important; height: 38px !important; line-height: 38px !important; background: var(--panel) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+.leaflet-control-attribution { background: color-mix(in srgb, var(--panel) 85%, transparent) !important; color: var(--muted) !important; font-size: 10px !important; }
 .leaflet-control-attribution a { color: var(--ink-2) !important; text-decoration: underline !important; }
-.leaflet-bar a { background: var(--panel) !important; color: var(--ink) !important; border-color: var(--line) !important; }
 
-#toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 1000; background: var(--ink); color: var(--panel); border-radius: 10px; padding: 9px 14px; font-size: 0.88rem; max-width: min(92vw, 460px); box-shadow: var(--shadow); }
-@media (prefers-reduced-motion: no-preference) { #toast { transition: opacity 0.2s ease; } }
-
-@media (max-width: 520px) {
-  .legend { flex-direction: row; flex-wrap: wrap; gap: 3px 10px; padding: 5px 8px; font-size: 0.7rem; right: 10px; }
-  .legend .lines { gap: 8px; }
-  .maphint span { font-size: 0.74rem; }
+/* ---------- welcome (pilot, first visit) */
+#welcome { width: min(92vw, 410px); max-height: 92vh; border: 0; border-radius: var(--r-lg); padding: 0; background: var(--panel); color: var(--ink); box-shadow: var(--lift); }
+#welcome::backdrop { background: rgba(8, 24, 18, 0.5); backdrop-filter: blur(2px); }
+#welcome form { display: flex; flex-direction: column; gap: 10px; padding: 24px 22px 18px; }
+#welcome h2 { margin: 6px 0 0; font-family: var(--font-display); font-size: 1.6rem; font-weight: 650; line-height: 1.1; letter-spacing: -0.01em; }
+#welcome p { margin: 0; font-size: 0.95rem; color: var(--ink-2); }
+#welcome .quiet { font-size: 0.88rem; color: var(--muted); }
+#welcome label { margin-top: 8px; font-size: 0.88rem; font-weight: 600; }
+#welcome input { width: 100%; font-size: 1.2rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; text-align: center; padding: 11px 12px;
+  border-radius: var(--r-md); border: 1.5px solid var(--line); background: var(--panel-2); color: var(--ink); }
+#welcome input:focus-visible { outline: none; border-color: var(--green); background: var(--panel); }
+#welcome .err { color: var(--warn-3); font-size: 0.88rem; font-weight: 500; }
+#welcome .btn.wide { min-height: 50px; }
+#welcome .tip { margin-top: 4px; font-size: 0.8rem; color: var(--muted); text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  #welcome[open] { animation: rise 0.22s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  #toast { transition: opacity 0.2s ease; }
 }
-@media (max-width: 440px) {
-  .timebtn { padding: 7px; }
+
+#toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 1000;
+  background: var(--ink); color: var(--panel); border-radius: 12px; padding: 10px 15px; font-size: 0.88rem; max-width: min(92vw, 460px); box-shadow: var(--lift); }
+
+/* ---------- small phones */
+@media (max-width: 420px) {
+  .legend .ramp span { font-size: 0; }
+  .legend .ramp span::after { content: attr(data-short); font-size: 0.74rem; }
+  .maphint span { font-size: 0.8rem; }
+}
+@media (max-width: 379px) {   /* 360 px phones, the most common size: keep the label, tighten the header */
+  .bar { padding-left: 10px; padding-right: 10px; }
+  .brand { gap: 8px; }
+  .brand h1 { font-size: 1rem; }
+  .timebtn { gap: 5px; padding: 6px 10px 6px 8px; font-size: 0.8rem; }
+}
+@media (max-width: 339px) {
+  .timebtn { padding: 8px; }
   .timebtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-height: 640px) and (max-width: 899px) {
+  .sheet-body { max-height: 42vh; max-height: 42dvh; }
+  .status { font-size: 1.22rem; }
+}
+
+/* ---------- wide screens: panel on the left, map on the right */
+@media (min-width: 900px) {
+  #app { grid-template-columns: 400px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "bar map" "nav map" "sheet map"; }
+  .bar { border-bottom: 0; padding: 16px 18px 10px; border-right: 1px solid var(--line); }
+  .brand h1 { font-size: 1.2rem; }
+  .tabs { border-top: 0; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 0 10px; }
+  .tabs button { flex-direction: row; gap: 7px; min-height: 48px; font-size: 0.86rem; }
+  .tabs svg { width: 20px; height: 20px; }
+  .tabs button::before { display: none; }
+  .tabs button::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: transparent; }
+  .tabs button[aria-selected="true"]::after { background: var(--green); }
+  .sheet { margin: 0; border-radius: 0; box-shadow: none; border-right: 1px solid var(--line); }
+  .grabber { display: none; }
+  .sheet-body, #app[data-sheet="min"] .sheet-body { display: block; max-height: none; height: 100%; }
+  .panel { padding: 18px 20px 26px; }
+  .legend { bottom: 14px; }
+  .leaflet-bottom { bottom: 0; }
+  #toast { bottom: 24px; left: calc(200px + 50%); }
 }
 
 </style>
 </head>
 <body>
-<div id="app">
+<div id="app" data-sheet="open">
   <header class="bar">
     <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-        <rect x="1" y="1" width="32" height="32" rx="9" fill="var(--accent)"></rect>
-        <path d="M9 24 C 13 24, 13 15, 17 15 S 21 10, 25 10" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round"></path>
-        <circle cx="9" cy="24" r="2.6" fill="var(--accent-ink)"></circle>
-        <circle cx="25" cy="10" r="2.6" fill="var(--accent-ink)"></circle>
+      <svg class="mark" width="32" height="32" viewBox="0 0 34 34" aria-hidden="true">
+        <rect x="1" y="1" width="32" height="32" rx="10" fill="var(--green)"></rect>
+        <path d="M9 24 C 13 24, 13 15, 17 15 S 21 10, 25 10" fill="none" stroke="var(--on-green)" stroke-width="2.6" stroke-linecap="round"></path>
+        <circle cx="9" cy="24" r="2.6" fill="var(--on-green)"></circle>
+        <circle cx="25" cy="10" r="2.6" fill="var(--on-green)"></circle>
       </svg>
-      <div>
+      <div class="brand-text">
         <h1>Dhaka Comfort Routes</h1>
-        <p><label class="area-pick" title="Choose an area of Dhaka"><span class="sr-only">Area of Dhaka</span><select id="area-select"></select></label> · prototype <span class="demo-pill">Demo data</span></p>
+        <p class="sub"><label class="area-pick" title="Choose an area of Dhaka"><span class="sr-only">Area of Dhaka</span><select id="area-select"></select></label><span class="demo-pill">Demo data</span></p>
       </div>
     </div>
     <button class="timebtn" id="btn-time" type="button" aria-pressed="false" title="Switch between daytime and after dark">
@@ -933,83 +1053,82 @@ a { text-decoration: underline; text-underline-offset: 2px; }   /* links must no
     </button>
   </header>
 
-  <main class="layout">
-    <div class="mapcard">
-      <div id="map" role="application" aria-label="Map of streets. Tap to choose points or streets."></div>
-      <div class="maphint" id="maphint"><span>Tap the map to set a start and a destination</span></div>
-      <div class="legend" aria-hidden="true">
-        <div class="ramp">Reported discomfort <i id="lg1"></i><i id="lg2"></i><i id="lg3"></i> low → high</div>
-        <div class="lines"><span class="swatch"><i></i> Comfort-aware</span><span class="swatch"><i class="dash"></i> Shortest</span></div>
-      </div>
+  <main class="mapcard">
+    <div id="map" role="application" aria-label="Map of streets. Tap to choose points or streets."></div>
+    <div class="maphint" id="maphint"><span>Tap the map to set a start, then a destination</span></div>
+    <div class="legend" aria-hidden="true">
+      <div class="ramp"><span data-short="Discomfort">Reported discomfort</span><i id="lg1"></i><i id="lg2"></i><i id="lg3"></i></div>
+      <div class="lines"><span class="swatch"><i></i>Comfort route</span><span class="swatch"><i class="dash"></i>Shortest</span></div>
     </div>
+  </main>
 
-    <aside class="sheet" aria-label="Controls">
-      <nav class="tabs" role="tablist">
-        <button role="tab" id="tab-route" aria-selected="true" aria-controls="panel-route" type="button">Route</button>
-        <button role="tab" id="tab-report" aria-selected="false" aria-controls="panel-report" type="button">Report</button>
-        <button role="tab" id="tab-prefs" aria-selected="false" aria-controls="panel-prefs" type="button">Priorities</button>
-        <button role="tab" id="tab-about" aria-selected="false" aria-controls="panel-about" type="button">How it works</button>
-      </nav>
+  <aside class="sheet" aria-label="Controls">
+    <button class="grabber" id="btn-sheet" type="button" aria-expanded="true" aria-controls="sheet-body"><span class="sr-only">Hide or show the panel</span></button>
+    <div class="sheet-body" id="sheet-body">
 
       <section class="panel" id="panel-route" role="tabpanel" aria-labelledby="tab-route">
         <div class="places">
-          <label for="sel-from">From</label><select id="sel-from"></select>
-          <label for="sel-to">To</label><select id="sel-to"></select>
+          <div class="field"><span class="dot a" aria-hidden="true">A</span><label for="sel-from" class="sr-only">Start</label><select id="sel-from"></select></div>
+          <div class="field"><span class="dot b" aria-hidden="true">B</span><label for="sel-to" class="sr-only">Destination</label><select id="sel-to"></select></div>
+          <button class="iconbtn swap" id="btn-swap" type="button" title="Swap start and destination">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M8 4 5 7M8 4l3 3M16 20V4M16 20l-3-3M16 20l3-3"></path></svg><span class="sr-only">Swap start and destination</span>
+          </button>
         </div>
-        <div class="row">
-          <button class="btn" id="btn-swap" type="button">Swap</button>
-          <button class="btn" id="btn-clear" type="button">Clear</button>
-          <span class="small">or tap the map: first tap sets A, next sets B</span>
-        </div>
-        <div class="status" id="route-status"></div>
+        <p class="status" id="route-status" aria-live="polite"></p>
         <div class="cards" id="route-cards"></div>
         <div class="gain" id="route-gain"></div>
         <div class="why" id="route-why"></div>
+        <button class="linkbtn" id="btn-clear" type="button">Clear route</button>
       </section>
 
       <section class="panel" id="panel-report" role="tabpanel" aria-labelledby="tab-report" hidden>
-        <h2>Report an uncomfortable street</h2>
-        <p class="hint">Tap the street on the map, pick what made it uncomfortable, and send. You don't need an account.</p>
-        <div class="street" id="street-box"></div>
-        <div>
-          <div class="label" style="margin-bottom:6px">What made it uncomfortable? (optional)</div>
+        <h2>Report a street</h2>
+        <div class="street empty" id="street-box"></div>
+        <div class="group">
+          <p class="glabel">What made it uncomfortable? <span>Optional</span></p>
           <div class="chips" id="factor-chips"></div>
         </div>
-        <div class="row">
-          <button class="btn primary" id="btn-send" type="button" disabled>Send anonymous report</button>
-        </div>
-        <div class="tokens"><div class="dots" id="token-dots"></div><span id="token-text">Preparing anonymous tokens…</span></div>
+        <button class="btn primary wide" id="btn-send" type="button" disabled>Send anonymous report</button>
+        <div class="tokens"><div class="dots" id="token-dots"></div><span id="token-text">Preparing anonymous reports…</span></div>
+        <form class="invite" id="invite-form" hidden>
+          <label for="invite-code">Your invite code</label>
+          <div class="row"><input id="invite-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2-Q9XP" maxlength="20"><button class="btn primary" type="submit">Start</button></div>
+          <p class="small">The research team gives each volunteer a code. It only unlocks 10 anonymous reports a day and is never sent with a report.</p>
+        </form>
         <div class="pending" id="pending-box" hidden>
           <span id="pending-text"></span>
           <button class="btn" id="btn-publish" type="button">Publish now (demo)</button>
         </div>
-        <div class="privacy">
-          <div><b>Sent</b>The street segment, what you ticked, and the time rounded down to 15 minutes, plus one anonymous token.</div>
-          <div><b>Never sent</b>Your name, phone number or account, your GPS trace, or the exact time.</div>
-        </div>
-        <p class="small">Only weekly street totals are published, with random noise added, so no single report can be picked out of the map.</p>
+        <details class="more">
+          <summary>What gets sent</summary>
+          <div class="privacy">
+            <div><b>Sent</b>The street segment, what you ticked, and the time rounded down to 15 minutes, plus one anonymous token.</div>
+            <div><b>Never sent</b>Your name, phone number or account, your GPS trace, or the exact time.</div>
+          </div>
+          <p class="small">Only weekly street totals are published, with random noise added, so no single report can be picked out of the map.</p>
+        </details>
       </section>
 
       <section class="panel" id="panel-prefs" role="tabpanel" aria-labelledby="tab-prefs" hidden>
         <h2>What worries you most when walking alone?</h2>
         <div class="presets" id="presets"></div>
-        <div>
-          <div class="label" style="margin-bottom:6px">Fine-tune</div>
-          <div class="sliders" id="sliders"></div>
-        </div>
-        <div>
-          <div class="label" style="margin-bottom:6px">Use comfort-aware routes</div>
-          <div class="seg" role="group" aria-label="When to use comfort-aware routes">
+        <div class="group">
+          <p class="glabel">Use comfort routes</p>
+          <div class="seg" role="group" aria-label="When to use comfort routes">
             <button type="button" id="when-always" aria-pressed="true">Always</button>
             <button type="button" id="when-night" aria-pressed="false">Only after dark</button>
           </div>
-          <p class="evidence" style="margin-top:6px">In our survey, 33% of women would take the longer route only after dark.</p>
+          <p class="evidence">In our survey, 33% of women would take the longer route only after dark.</p>
         </div>
         <div class="slider">
-          <label for="cap">Most extra walking I'll accept</label><output id="cap-out" for="cap">15%</output>
+          <label for="cap">Longest detour I'll accept</label><output id="cap-out" for="cap">15%</output>
           <input type="range" id="cap" min="5" max="30" step="1" value="15">
+          <p class="evidence">94% of women in our survey would accept a route about 10–15% longer to avoid heavy male loitering.</p>
         </div>
-        <p class="evidence">94% of women in our survey would accept a route about 10–15% longer to avoid heavy male loitering.</p>
+        <details class="more">
+          <summary>Fine-tune each reason</summary>
+          <div class="sliders" id="sliders"></div>
+        </details>
       </section>
 
       <section class="panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
@@ -1021,8 +1140,8 @@ a { text-decoration: underline; text-underline-offset: 2px; }   /* links must no
           <li><div><b>Routes avoid uncomfortable streets within your limit.</b>Using an established penalty method rather than a new algorithm, the app searches for the route with the least reported discomfort, and never picks one more than 15% longer than the shortest.</div></li>
         </ol>
         <div class="attack">
-          <div class="label">Test the defences</div>
-          <p class="hint" style="font-size:0.86rem">Try to fake-flag a clean street, <span id="attack-street">a main road</span>, the way a prankster or a coordinated group might.</p>
+          <h3>Test the defences</h3>
+          <p class="hint">Try to fake-flag a clean street, <span id="attack-street">a main road</span>, the way a prankster or a coordinated group might.</p>
           <div class="row">
             <button class="btn" id="btn-attack-1" type="button">One phone sends 40 reports</button>
             <button class="btn" id="btn-attack-5" type="button">Five phones over three hours</button>
@@ -1032,8 +1151,46 @@ a { text-decoration: underline; text-underline-offset: 2px; }   /* links must no
         </div>
         <p class="small" id="data-note"></p>
       </section>
-    </aside>
-  </main>
+    </div>
+  </aside>
+
+  <nav class="tabs" aria-label="Sections">
+    <div class="tabrow" role="tablist">
+    <button role="tab" id="tab-route" aria-selected="true" aria-controls="panel-route" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18.5c4 0 3.2-7 6.4-7S15.5 6 18.5 6"></path><circle cx="5.5" cy="18.5" r="2.2"></circle><circle cx="18.5" cy="5.5" r="2.2"></circle></svg><span>Route</span>
+    </button>
+    <button role="tab" id="tab-report" aria-selected="false" aria-controls="panel-report" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2.5 4.5L17 13H6"></path></svg><span>Report</span>
+    </button>
+    <button role="tab" id="tab-prefs" aria-selected="false" aria-controls="panel-prefs" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2.2"></circle><circle cx="9" cy="17" r="2.2"></circle></svg><span>Priorities</span>
+    </button>
+    <button role="tab" id="tab-about" aria-selected="false" aria-controls="panel-about" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8"></circle><path d="M12 11v5.6M12 7.6v.2"></path></svg><span>About</span>
+    </button>
+    </div>
+  </nav>
+
+  <dialog id="welcome" aria-labelledby="welcome-title">
+    <form id="welcome-form" novalidate>
+      <svg class="mark" width="44" height="44" viewBox="0 0 34 34" aria-hidden="true">
+        <rect x="1" y="1" width="32" height="32" rx="10" fill="var(--green)"></rect>
+        <path d="M9 24 C 13 24, 13 15, 17 15 S 21 10, 25 10" fill="none" stroke="var(--on-green)" stroke-width="2.6" stroke-linecap="round"></path>
+        <circle cx="9" cy="24" r="2.6" fill="var(--on-green)"></circle>
+        <circle cx="25" cy="10" r="2.6" fill="var(--on-green)"></circle>
+      </svg>
+      <h2 id="welcome-title">Welcome to the pilot</h2>
+      <p>Mark streets around BRAC University that feel uncomfortable, and get walking routes that avoid them.</p>
+      <p class="quiet">Reports are anonymous. Not even the research team can tell who sent one.</p>
+      <label for="welcome-code">Your invite code</label>
+      <input id="welcome-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M2-Q9XP" maxlength="20">
+      <p class="err" id="welcome-err" role="alert" hidden></p>
+      <button class="btn primary wide" type="submit">Start</button>
+      <button class="btn ghost wide" id="welcome-later" type="button">Look around first</button>
+      <p class="tip">Tip: add this page to your home screen, and it opens like an app with one tap.</p>
+    </form>
+  </dialog>
+
   <div id="toast" role="status" aria-live="polite" hidden></div>
 </div>
 
@@ -1689,6 +1846,10 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
 (function () {
   'use strict';
   const BOOT = window.CA_DATA;
+  // Pilot mode: the same app, but tokens come from the pilot server, reports go to it, and the map is built from the
+  // weekly releases it publishes. config.js (written by the setup) gives the server address and the issuer's public key.
+  const PILOT = BOOT.mode === 'pilot' ? (window.DCR_PILOT || {}) : null;
+  const PILOT_READY = Boolean(PILOT && PILOT.server && PILOT.key && PILOT.key.n);
   const C = CA.comfort, P = CA.privacy;
   const DAY = 86400000, MIN = 60000, WALK_M_PER_MIN = 75;
   const $ = id => document.getElementById(id);
@@ -1721,11 +1882,67 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
   function savePrefs() { store.set('preset', S.preset); store.set('weights', S.weights); store.set('when', S.when); store.set('cap', S.cap); }
 
   // ---------- this phone's anonymous tokens (shared by all areas: the limit is per phone per day)
-  const pub = { n: BOOT.key.n, e: BOOT.key.e };
-  const issuer = new CA.tokens.Issuer(BOOT.key, { perDevicePerDay: 10 });
-  const verifier = new CA.tokens.Verifier(pub);
+  const pub = PILOT ? (PILOT_READY ? PILOT.key : { n: 'ff', e: '3' }) : { n: BOOT.key.n, e: BOOT.key.e };
+  const issuer = PILOT ? null : new CA.tokens.Issuer(BOOT.key, { perDevicePerDay: 10 });
+  const verifier = PILOT ? null : new CA.tokens.Verifier(pub);
   const wallet = new CA.tokens.Wallet(pub);
   const deviceId = 'phone-' + Math.random().toString(36).slice(2, 10);
+
+  // ---------- pilot server: tokens, reports and published releases
+  const API = PILOT_READY ? String(PILOT.server).replace(/\/+$/, '') : '';
+  async function api(path, body) {
+    const res = await fetch(API + path, body
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+    let data = {};
+    try { data = await res.json(); } catch (e) { /* not JSON */ }
+    return { status: res.status, data };
+  }
+  // Unused tokens are kept on this phone so a reload does not lose them (they cannot be linked to the invite code).
+  const WALLET_KEY = 'wallet.' + String(pub.n).slice(0, 16);
+  function saveWallet() { if (PILOT) store.set(WALLET_KEY, wallet.tokens); }
+  if (PILOT) {
+    const saved = store.get(WALLET_KEY, []);
+    if (Array.isArray(saved)) wallet.tokens = saved.filter(x => x && typeof x.t === 'string' && typeof x.s === 'string').slice(0, 10);
+  }
+  // Reports sent but not yet in a published update: only their times are kept on the phone, never the streets.
+  const pendingTimes = () => (PILOT ? store.get('pending', []).filter(x => typeof x === 'number') : []);
+  let needCode = Boolean(PILOT_READY && !store.get('invite', '')), serverNote = null;
+  async function sendToPilot(token, segment, factors) {
+    saveWallet();
+    let r;
+    try { r = await api('/report', { segment, factors, token }); } catch (e) { r = null; }
+    if (!r || !r.status || r.status >= 500) {          // never reached the server, or it failed: keep the token
+      wallet.tokens.unshift(token); saveWallet();
+      return { ok: false, reason: "the pilot server can't be reached right now, so your token was kept" };
+    }
+    if (r.data && r.data.ok) {
+      const times = pendingTimes().filter(t => t > Date.now() - 14 * DAY);
+      times.push(Date.now());
+      store.set('pending', times.slice(-50));
+      return { ok: true };
+    }
+    const reason = (r.data && r.data.reason) || 'server error';
+    if (!/already used|invalid token/.test(reason)) { wallet.tokens.unshift(token); saveWallet(); }   // token not spent
+    return { ok: false, reason };
+  }
+  if (PILOT) {
+    document.title = 'Dhaka Comfort Routes · Pilot';
+    const pill = document.querySelector('.demo-pill');
+    if (pill) pill.textContent = 'Pilot';
+    for (const el of [$('btn-publish'), document.querySelector('.attack')]) if (el) el.style.display = 'none';
+    const priv = document.querySelector('#panel-report .privacy');
+    if (priv) priv.innerHTML = '<div><b>Sent</b>The street segment, what you ticked and one anonymous token. The server notes only the time rounded down to 15 minutes.</div>' +
+      '<div><b>Never sent</b>Your name, phone number, invite code or account, your GPS trace, or the exact time.</div>';
+    const privNote = document.querySelector('#panel-report .more .small');
+    if (privNote) privNote.textContent = 'Every Monday the server publishes street totals with random noise added, then deletes the raw reports. No single report can be picked out of the map.';
+    const step = document.querySelectorAll('#panel-about .steps li div')[1];
+    if (step) step.innerHTML = '<b>People report streets anonymously.</b>Each invite code gets 10 blind-signed tokens a day. The server can check a token is valid but can’t tell which code it came from.';
+    const note = document.createElement('div');
+    note.className = 'pilot-note';
+    note.innerHTML = '<h3>About this pilot</h3><p>Reports go to the research team’s pilot server. With each report it stores only the street, what you ticked and the time rounded down to 15 minutes: no name, invite code, device ID or IP address. Every Monday it publishes the map with privacy noise and deletes the raw reports. Because reports are anonymous, they cannot be taken back once sent.</p>' +
+      '<p>Your invite code is used only to give you 10 anonymous tokens a day. This phone keeps your priorities, your invite code and your unused tokens; clearing the browser’s site data removes them.</p>';
+    $('panel-about').insertBefore(note, $('data-note'));
+  }
 
   // ---------- weekly publication: every Monday 00:00 Dhaka time the server releases noisy street statistics and
   // deletes the raw reports. Each area's simulated history covers the 3 weeks before the latest release and is
@@ -1735,10 +1952,21 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
   try { nextUpdate = new Date(NEXT).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' }); } catch (e) { /* keep the plain wording */ }
 
   // ---------- chrome shared by all areas
+  // Phones: the panel is a bottom sheet that can be lowered to see more map. Leaflet re-measures on window resize.
+  const appEl = $('app');
+  function setSheet(open) {
+    const was = appEl.dataset.sheet !== 'min';
+    appEl.dataset.sheet = open ? 'open' : 'min';
+    $('btn-sheet').setAttribute('aria-expanded', String(open));
+    if (was !== open) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  }
+  $('btn-sheet').addEventListener('click', () => setSheet(appEl.dataset.sheet === 'min'));
   let toastTimer = null;
   function toast(msg, ms = 4200) {
     const t = $('toast');
     t.textContent = msg; t.hidden = false;
+    const top = window.innerWidth < 900 ? document.querySelector('.sheet').getBoundingClientRect().top : 0;
+    t.style.bottom = top ? Math.max(16, window.innerHeight - top + 12) + 'px' : '';
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.hidden = true; }, ms);
   }
@@ -1767,12 +1995,13 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     Object.assign(S, { A: null, B: null, result: null, sc: null, disc: null, tab: 'route', selEdge: null,
       selFactors: new Set(), attackReleases: [], attackTarget: null });
 
-    const server = new CA.reports.ReportServer(verifier, G.nEdges);   // server.reports = raw reports not yet published
-    const WEEKS = Math.ceil((D.sim.days || 21) / 7);
-    const simReports = D.sim.reports
+    const server = PILOT ? null : new CA.reports.ReportServer(verifier, G.nEdges);   // server.reports = raw reports not yet published
+    const WEEKS = PILOT ? 8 : Math.ceil((D.sim.days || 21) / 7);
+    const simReports = PILOT ? [] : D.sim.reports
       .map(([edge, factors, ago, minute]) => ({ edge, factors, t: W0 - (ago + 1) * DAY + minute * MIN }))
       .filter(r => r.edge < G.nEdges);
-    const releases = P.weeklyReleases(simReports, G.nEdges, W0, WEEKS);
+    const releases = PILOT ? [] : P.weeklyReleases(simReports, G.nEdges, W0, WEEKS);
+    let pilotInfo = PILOT ? { loading: PILOT_READY, error: false, n: 0, latestT: null } : null;
     // Demo shortcut: "Publish now" and the defence test add their batch as an extra release stamped with the latest
     // release time, so the rest of the map does not shift. The real server publishes each batch once, on Monday.
     function publish(batch, label) {
@@ -1784,6 +2013,10 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     // ---------- map
     const map = L.map('map', { preferCanvas: true, zoomControl: false, minZoom: 13, maxZoom: 19, zoomSnap: 0.25 });
     L.control.zoom({ position: 'topright' }).addTo(map);
+    // The panel's height changes with its content and on phones it can be lowered, which resizes the map. Keep the
+    // map still (pan: false), so the panel just covers or uncovers its lower edge.
+    const sizeWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => map.invalidateSize({ pan: false, debounceMoveend: true })) : null;
+    if (sizeWatch) sizeWatch.observe($('map'));
     map.attributionControl.setPrefix(false);
     map.attributionControl.addAttribution('Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors');
     const bb = D.graph.meta.bbox;
@@ -1895,8 +2128,8 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     // ---------- route panel
     const places = D.graph.places || [];
     function fillSelects() {
-      for (const id of ['sel-from', 'sel-to']) {
-        $(id).innerHTML = '<option value="-1">Point on the map</option>' +
+      for (const [id, first] of [['sel-from', 'Start: tap the map'], ['sel-to', 'Destination: tap the map']]) {
+        $(id).innerHTML = `<option value="-1">${first}</option>` +
           places.map((p, i) => `<option value="${i}">${esc(p[0])} (${esc(p[1])})</option>`).join('');
       }
     }
@@ -1904,37 +2137,44 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       for (const [id, n] of [['sel-from', S.A], ['sel-to', S.B]]) {
         const i = n == null ? -1 : places.findIndex(p => G.nearestNode(p[2], p[3]) === n);
         $(id).value = String(i);
+        $(id).options[0].textContent = n != null ? 'Point on the map' : id === 'sel-from' ? 'Choose a start, or tap the map' : 'Choose a destination, or tap the map';
       }
     }
     function renderRoute() {
       const status = $('route-status'), cards = $('route-cards'), gain = $('route-gain'), why = $('route-why');
       const r = S.result;
-      const presetName = S.preset === 'custom' ? 'your own priorities' : C.PRESETS[S.preset].label.toLowerCase();
-      if (S.A == null) { status.textContent = 'Pick a start from the list or tap the map (A).'; cards.innerHTML = gain.innerHTML = why.innerHTML = ''; return; }
-      if (S.B == null) { status.textContent = 'Now pick a destination or tap it on the map (B).'; cards.innerHTML = gain.innerHTML = why.innerHTML = ''; return; }
-      if (!r) { status.textContent = 'Start and destination are the same point.'; cards.innerHTML = gain.innerHTML = why.innerHTML = ''; return; }
+      const presetName = S.preset === 'custom' ? 'your own mix' : C.PRESETS[S.preset].label.toLowerCase();
+      const blank = () => { cards.innerHTML = gain.innerHTML = why.innerHTML = ''; };
+      $('btn-clear').hidden = S.A == null && S.B == null;
+      if (S.A == null) { status.textContent = 'Where are you starting from?'; blank(); return; }
+      if (S.B == null) { status.textContent = 'Where are you going?'; blank(); return; }
+      if (!r) { status.textContent = 'Start and destination are the same place.'; blank(); return; }
       const onNow = comfortOn();
-      status.textContent = onNow
-        ? `Comfort-aware routing is on: ${presetName}, at most ${S.cap}% longer than the shortest route.`
-        : 'Comfort-aware routing is set to after dark only, so this is the shortest route. Switch the header to After dark to compare.';
       const sShort = uncomfortableOn(r.shortest.edges).length;
-      const card = (klass, title, dash, p, extra) => `<div class="rcard ${klass}"><div class="swatch"><i class="${dash ? 'dash' : ''}"></i>${title}</div>
-        <div class="big">${fmtTime(p.length)}</div><div class="meta">${fmtDist(p.length)}${extra}</div></div>`;
+      const segs = n => `${n} uncomfortable street segment${n === 1 ? '' : 's'}`;
+      const passes = sShort ? `, passes ${segs(sShort)}` : '';
+      const row = (klass, title, dash, p, sub) => `<div class="rrow ${klass}"><span class="swatch"><i class="${dash ? 'dash' : ''}"></i></span>` +
+        `<div class="rname">${title}<span>${sub}</span></div><div class="rtime">${fmtTime(p.length)}</div></div>`;
+      // The headline states the trade-off in plain words: what the calmer route costs, and what it avoids.
       if (onNow && !r.sameRoute) {
-        cards.innerHTML = card('comfort', 'Comfort-aware', false, r.comfort, r.extraLengthPct < 0.5 ? ' · same distance' : ` · +${r.extraLengthPct.toFixed(0)}% walking`) +
-          card('', 'Shortest', true, r.shortest, '');
-        const tags = [`<span class="tag good">${Math.round(r.exposureReductionPct)}% less exposure to reported streets</span>`];
-        if (r.avoidedSegments > 0) tags.push(`<span class="tag good">Avoids ${r.avoidedSegments} uncomfortable street segment${r.avoidedSegments > 1 ? 's' : ''}</span>`);
         const extraM = r.comfort.length - r.shortest.length, extraMin = Math.round(extraM / WALK_M_PER_MIN);
-        tags.push(`<span class="tag">${extraM < 10 ? 'No extra walking' : `+${Math.round(extraM)} m, ${extraMin < 1 ? 'under a minute' : 'about ' + extraMin + ' min'} more`}</span>`);
-        gain.innerHTML = tags.join('');
+        const cost = extraM < 10 ? 'Same distance' : extraMin < 1 ? 'Under a minute more' : `${extraMin} more minute${extraMin === 1 ? '' : 's'}`;
+        status.textContent = r.avoidedSegments > 0 ? `${cost} to avoid ${segs(r.avoidedSegments)}.` : `${cost} for a calmer route.`;
+        cards.innerHTML = row('comfort', 'Comfort route', false, r.comfort, fmtDist(r.comfort.length) + (r.extraLengthPct < 0.5 ? '' : `, ${r.extraLengthPct.toFixed(0)}% longer`)) +
+          row('', 'Shortest route', true, r.shortest, fmtDist(r.shortest.length) + passes);
+        gain.innerHTML = `<span class="tag good">${Math.round(r.exposureReductionPct)}% less exposure to reported streets</span>`;
+      } else if (onNow) {
+        status.textContent = sShort ? `No calmer route within your ${S.cap}% limit.` : 'The shortest route is already the calmest.';
+        cards.innerHTML = row('comfort', 'Best route', false, r.shortest, fmtDist(r.shortest.length) + passes);
+        gain.innerHTML = '';
       } else {
-        cards.innerHTML = card(onNow ? 'comfort' : '', onNow ? 'Best route' : 'Shortest', !onNow, r.shortest, '');
-        gain.innerHTML = onNow
-          ? `<span class="tag">The search found no route within your ${S.cap}% limit that avoids more reported discomfort</span>`
-          : (sShort ? `<span class="tag">Passes ${sShort} street segment${sShort > 1 ? 's' : ''} with reported discomfort</span>` : '');
+        status.textContent = 'Comfort routes are set for after dark only.';
+        cards.innerHTML = row('', 'Shortest route', true, r.shortest, fmtDist(r.shortest.length) + passes);
+        gain.innerHTML = '';
       }
-      // why: what people reported on the streets the shortest route would use
+      gain.innerHTML += `<span class="using">${onNow ? `Using ${esc(presetName)}, up to ${S.cap}% longer.` : 'Switch to after dark at the top to compare.'} ` +
+        '<button type="button" class="linkbtn" data-go="prefs">Change</button></span>';
+      // what people reported on the streets the shortest route would use
       const counts = new Map();
       for (const e of uncomfortableOn(r.shortest.edges)) {
         const top = C.explain(S.sc, e).factors[0];
@@ -1942,8 +2182,10 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       }
       const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4)
         .map(([f, n]) => `<li><span>${esc(C.FACTOR_LABELS[f])}</span><span>${n} segment${n > 1 ? 's' : ''}</span></li>`).join('');
-      why.innerHTML = (rows ? `<div class="label">What people reported on the shortest route</div><ul>${rows}</ul>` : '') +
-        `<p class="small">Scores come from the last ${WEEKS} weekly updates of anonymous reports, published with privacy noise. The demo reports are simulated from map features; they are not real reports.</p>`;
+      const source = PILOT ? 'Scores come from weekly updates of anonymous reports by pilot volunteers, published with privacy noise.'
+        : `Scores come from the last ${WEEKS} weekly updates of anonymous reports, published with privacy noise. The demo reports are simulated from map features; they are not real reports.`;
+      why.innerHTML = `<details class="more"><summary>${rows ? 'What people reported on the shortest route' : 'Where these scores come from'}</summary>` +
+        `${rows ? `<ul>${rows}</ul>` : ''}<p class="small">${source}</p></details>`;
     }
 
     // ---------- report panel
@@ -1956,27 +2198,30 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     function renderStreet() {
       const box = $('street-box'), e = S.selEdge;
       $('btn-send').disabled = e == null || wallet.count === 0;
-      if (e == null) { box.innerHTML = '<span class="hint">No street selected yet. Tap one on the map.</span>'; sel.halo.setLatLngs([]); sel.line.setLatLngs([]); return; }
+      if (e == null) { box.className = 'street empty'; box.innerHTML = '<span>Tap a street on the map to report it.</span>'; sel.halo.setLatLngs([]); sel.line.setLatLngs([]); return; }
+      box.className = 'street';
       sel.halo.setLatLngs(G.edgeGeom(e)); sel.line.setLatLngs(G.edgeGeom(e));
       const name = G.edgeName(e) || 'Unnamed ' + typeLabel(G.edgeType(e));
       const ex = C.explain(S.sc, e);
       const c = tk();
       let status;
       if (ex.flagged) {
-        const facts = ex.factors.slice(0, 3).map(fx => { const [lab, w] = levelOf(fx.intensity); return `<div><span class="level" style="background:${c[w]}"></span>${esc(C.FACTOR_LABELS[fx.factor])} <span class="small" style="display:inline">(${lab})</span></div>`; }).join('');
+        const facts = ex.factors.slice(0, 3).map(fx => { const [lab, w] = levelOf(fx.intensity); return `<li><span class="level" style="background:${c[w]}"></span>${esc(C.FACTOR_LABELS[fx.factor])}, ${lab}</li>`; }).join('');
         const [mine] = levelOf(S.disc[e]);
-        status = `<span class="small">Flagged: published count ${fmtCount(ex.weightedCount)}, and a street is flagged at 4. For your priorities: <b>${S.disc[e] >= 0.15 ? mine : 'minor'}</b> discomfort.</span>${facts}`;
+        status = `<p class="sstat">Already flagged on the shared map. For your priorities: <b>${S.disc[e] >= 0.15 ? mine : 'minor'}</b> discomfort.</p><ul>${facts}</ul>` +
+          `<span class="smeta">Published count ${fmtCount(ex.weightedCount)}; a street is flagged at 4.</span>`;
       } else if (ex.weightedCount >= 1.5) {
-        status = `<span class="small">Some reports, not enough to flag it: published count ${fmtCount(ex.weightedCount)} of the 4 needed.</span>`;
+        status = `<p class="sstat">Some reports, not enough to flag it yet (published count ${fmtCount(ex.weightedCount)} of the 4 needed).</p>`;
       } else {
-        status = '<span class="small">Few or no reports in the published map.</span>';
+        status = '<p class="sstat">No reports here on the shared map yet.</p>';
       }
-      const mineHere = server.reports.filter(r => r.edge === e).length;
-      if (mineHere) status += `<span class="small">Your ${mineHere > 1 ? mineHere + ' reports' : 'report'} here will count from the next weekly update.</span>`;
-      box.innerHTML = `<strong>${esc(name)}</strong><span class="small">${esc(typeLabel(G.edgeType(e)))} · ${Math.round(G.length[e])} m</span>${status}`;
+      const mineHere = server ? server.reports.filter(r => r.edge === e).length : 0;
+      if (mineHere) status += `<p class="sstat">Your ${mineHere > 1 ? mineHere + ' reports' : 'report'} here will count from the next weekly update.</p>`;
+      box.innerHTML = `<strong>${esc(name)}</strong><span class="smeta">${esc(cap1(typeLabel(G.edgeType(e))))}, ${Math.round(G.length[e])} m</span>${status}`;
     }
     function renderPending() {
-      const n = server.reports.length;
+      const n = server ? server.reports.length
+        : pendingTimes().filter(t => !pilotInfo || pilotInfo.latestT == null || t >= pilotInfo.latestT).length;
       $('pending-box').hidden = n === 0;
       if (n) $('pending-text').textContent = `Your ${n > 1 ? n + ' reports' : 'report'} will be published in the weekly update on ${nextUpdate}. Until then ${n > 1 ? 'they don’t' : 'it doesn’t'} change the map.`;
     }
@@ -1992,12 +2237,12 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       const token = wallet.take();
       if (!token) { renderTokens(); return; }
       const factors = [...S.selFactors].filter(f => f !== 'general');
-      const res = await server.submit({ token, edge: S.selEdge, factors, t: Date.now() });
+      const res = PILOT ? await sendToPilot(token, S.selEdge, factors) : await server.submit({ token, edge: S.selEdge, factors, t: Date.now() });
       if (!alive()) return;
       if (!res.ok) { toast('That report was not accepted: ' + res.reason + '.'); return; }
       S.selFactors.clear();
       renderChips(); renderStreet(); renderTokens(); renderPending();
-      toast('Report sent anonymously. It counts from the next weekly update, when reports are published with privacy noise.');
+      toast(`Report sent anonymously. It counts from the update on ${nextUpdate}.`);
     }
     function selectEdge(e) { S.selEdge = e; renderStreet(); renderTokens(); }
 
@@ -2006,7 +2251,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       const opts = Object.entries(C.PRESETS).map(([k, p]) => `<label class="preset"><input type="radio" name="preset" value="${k}" ${S.preset === k ? 'checked' : ''}>
         <div><strong>${esc(p.label)}</strong><span>${esc(p.note)}</span></div></label>`);
       opts.push(`<label class="preset"><input type="radio" name="preset" value="custom" ${S.preset === 'custom' ? 'checked' : ''}>
-        <div><strong>My own mix</strong><span>Set with the sliders below</span></div></label>`);
+        <div><strong>My own mix</strong><span>Set it under “Fine-tune each reason” below</span></div></label>`);
       $('presets').innerHTML = opts.join('');
     }
     function renderSliders() {
@@ -2069,9 +2314,10 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     }
 
     // ---------- tabs
-    const TABS = { route: 'Tap the map to set a start and a destination', report: 'Tap a street to report it', prefs: 'Routes update as you change your priorities', about: 'Try the defence test, then check the street on the map' };
+    const TABS = { route: 'Tap the map to set a start, then a destination', report: 'Tap a street to report it', prefs: 'Routes update as you change your priorities', about: PILOT ? 'How reports become the shared map' : 'Try the defence test, then check the street on the map' };
     function setTab(t) {
       S.tab = t;
+      setSheet(true);
       for (const k of ['route', 'report', 'prefs', 'about']) {
         $('tab-' + k).setAttribute('aria-selected', String(k === t));
         $('panel-' + k).hidden = k !== t;
@@ -2099,6 +2345,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     on($('sel-from'), 'change', ev => { const i = +ev.target.value; if (i >= 0) { S.A = G.nearestNode(places[i][2], places[i][3]); computeRoute(); } });
     on($('sel-to'), 'change', ev => { const i = +ev.target.value; if (i >= 0) { S.B = G.nearestNode(places[i][2], places[i][3]); computeRoute(); } });
     on($('btn-swap'), 'click', () => { [S.A, S.B] = [S.B, S.A]; syncSelects(); computeRoute(); });
+    on($('route-gain'), 'click', ev => { const b = ev.target.closest('[data-go]'); if (b) setTab(b.dataset.go); });
     on($('btn-clear'), 'click', () => { S.A = S.B = null; syncSelects(); computeRoute(); });
     on($('factor-chips'), 'click', ev => {
       const b = ev.target.closest('.chip'); if (!b) return;
@@ -2112,6 +2359,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       const k = ev.target.value;
       S.preset = k;
       if (C.PRESETS[k]) S.weights = { ...C.PRESETS[k].weights };
+      else { const d = $('sliders').closest('details'); if (d) d.open = true; }   // "My own mix": show the sliders
       savePrefs(); renderSliders(); recomputeSoon();
     });
     on($('sliders'), 'input', ev => {
@@ -2137,18 +2385,56 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     $('when-always').setAttribute('aria-pressed', String(S.when === 'always')); $('when-night').setAttribute('aria-pressed', String(S.when === 'night'));
     $('attack-result').hidden = true; $('btn-attack-reset').hidden = true;
     const share = meta && meta.share ? ` In our survey, ${meta.share}% of respondents walk in ${meta.name}.` : '';
-    $('data-note').textContent = `Demo data for ${meta ? meta.name : D.graph.meta.area}: ${simReports.length.toLocaleString()} reports simulated from map features (not real reports) on ${G.nEdges.toLocaleString()} street segments, published as ${WEEKS} weekly updates with privacy noise (ε = ${P.epsilonPerReport()} per report).${share} Map data © OpenStreetMap contributors (ODbL). Presets and limits come from a survey of 702 people in Dhaka (Aug–Sep 2026).`;
+    function renderDataNote() {
+      const tail = ' Map data © OpenStreetMap contributors (ODbL). Presets and limits come from a survey of 702 people in Dhaka (Aug–Sep 2026).';
+      const name = meta ? meta.name : D.graph.meta.area;
+      let s;
+      if (!PILOT_READY) s = 'This pilot page is not connected to a server yet.';
+      else if (pilotInfo.error) s = 'Couldn’t reach the pilot server, so the map shows no reports right now.';
+      else if (pilotInfo.loading) s = 'Loading the latest published map…';
+      else if (!pilotInfo.n) s = `Pilot in ${name}: no update has been published yet. The first weekly update comes on ${nextUpdate}.`;
+      else s = `Pilot in ${name}: ${pilotInfo.n} published update${pilotInfo.n > 1 ? 's' : ''} of anonymous reports from invited volunteers, on ${G.nEdges.toLocaleString()} street segments, with privacy noise (ε = ${P.epsilonPerReport()} per report). The map updates every Monday; the next update is on ${nextUpdate}.`;
+      $('data-note').textContent = s + tail;
+    }
+    async function loadReleases() {
+      try {
+        const idx = await api('/releases');
+        if (idx.status !== 200 || !Array.isArray(idx.data.releases)) throw new Error('HTTP ' + idx.status);
+        const got = [];
+        for (const m of idx.data.releases) {
+          const res = await fetch(API + '/release/' + encodeURIComponent(m.id));      // published once, then cached
+          if (!res.ok) continue;
+          const b = await res.json();
+          if (b.nEdges !== G.nEdges || !Array.isArray(b.count) || !Array.isArray(b.mix)) continue;
+          const sc = b.scale || 1;
+          got.push({ count: Float32Array.from(b.count, x => x / sc), mix: Float32Array.from(b.mix, x => x / sc), t: b.t, label: b.label });
+        }
+        if (!alive()) return;
+        releases.splice(0, releases.length, ...got);
+        pilotInfo = { loading: false, error: false, n: got.length, latestT: got.length ? Math.max(...got.map(r => r.t)) : null };
+        refreshScores(); computeRoute(); renderStreet(); renderPending(); renderDataNote();
+      } catch (err) {
+        if (!alive()) return;
+        pilotInfo = { loading: false, error: true, n: 0, latestT: null };
+        renderDataNote();
+        toast('Couldn’t load the latest map from the pilot server. Check the connection and reload.');
+      }
+    }
+    if (PILOT) renderDataNote(); else $('data-note').textContent = `Demo data for ${meta ? meta.name : D.graph.meta.area}: ${simReports.length.toLocaleString()} reports simulated from map features (not real reports) on ${G.nEdges.toLocaleString()} street segments, published as ${WEEKS} weekly updates with privacy noise (ε = ${P.epsilonPerReport()} per report).${share} Map data © OpenStreetMap contributors (ODbL). Presets and limits come from a survey of 702 people in Dhaka (Aug–Sep 2026).`;
     const dflt = D.defaults || {};
     S.A = dflt.A ?? null; S.B = dflt.B ?? null;
     restyle(); refreshScores(); syncSelects(); computeRoute(); renderStreet(); renderPending();
+    map.invalidateSize({ pan: false });   // the panel has filled in since the map was made, so re-measure first
     if (S.result) map.fitBounds(L.latLngBounds(pathLatLngs(S.result.shortest).concat(pathLatLngs(S.result.comfort))), { paddingTopLeft: [30, 56], paddingBottomRight: [30, 86], maxZoom: 17 });
     S.attackTarget = pickAttackTarget();
     $('attack-street').textContent = G.edgeName(S.attackTarget) || 'a ' + typeLabel(G.edgeType(S.attackTarget)) + ' on the shortest route';
+    if (PILOT_READY) loadReleases();
 
     return {
       destroy() {
         ac.abort();
         themeWatch.disconnect();
+        if (sizeWatch) sizeWatch.disconnect();
         clearTimeout(pending);
         map.remove();
       },
@@ -2158,14 +2444,90 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
   // ---------- tokens line (shared by all areas)
   let tokensReady = false;
   function renderTokens() {
+    if (PILOT) {
+      $('invite-form').hidden = !needCode;
+      if (!PILOT_READY || needCode) {
+        $('token-dots').innerHTML = '';
+        $('token-text').textContent = !PILOT_READY ? 'This pilot page is not connected to the server yet.'
+          : serverNote || 'Enter your invite code to get your anonymous reports.';
+        $('btn-send').disabled = true;
+        return;
+      }
+    }
     if (!tokensReady) { $('token-text').textContent = 'Preparing anonymous tokens…'; $('btn-send').disabled = true; return; }
     $('token-dots').innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < wallet.count ? 'on' : ''}"></i>`).join('');
     $('token-text').textContent = wallet.count
       ? `${wallet.count} of 10 anonymous reports left today`
       : "You've used today's 10 anonymous reports. New ones arrive tomorrow.";
+    if (PILOT && serverNote) $('token-text').textContent = serverNote + (wallet.count ? ` You still have ${wallet.count} saved.` : '');
     $('btn-send').disabled = S.selEdge == null || wallet.count === 0;
   }
+  // Pilot: tokens are fetched one at a time when the app opens, never right after a report, so the server cannot
+  // match a report to the code that asks for a new token straight afterwards.
+  let topping = false, justEntered = false;
+  async function pilotTopUp() {
+    tokensReady = true;
+    if (!PILOT_READY || needCode || topping) { renderTokens(); return; }
+    const today = Math.floor((Date.now() + 6 * 3600000) / DAY);
+    if (store.get('usedUpDay', -1) === today && wallet.count < 10) { renderTokens(); return; }   // nothing more to get today
+    topping = true; serverNote = null; renderTokens();
+    const code = store.get('invite', '');
+    let badCode = false;
+    try {
+      while (wallet.count < 10) {
+        const blinded = await wallet.prepare(1);
+        const r = await api('/issue', { code, blinded });
+        if (r.status === 403) { store.set('invite', ''); needCode = true; badCode = true; serverNote = 'That invite code was not recognised. Check it and try again.'; break; }
+        if (r.status === 429) { store.set('usedUpDay', today); break; }      // today's 10 are used
+        if (r.status !== 200 || !Array.isArray(r.data.signed)) { serverNote = 'The pilot server had a problem. Try again later.'; break; }
+        if (!wallet.finalize(r.data.signed)) { serverNote = 'A token from the server did not check out.'; break; }
+        saveWallet(); renderTokens();
+        if (!r.data.left) break;
+      }
+    } catch (e) { serverNote = 'Can’t reach the pilot server right now.'; }
+    topping = false;
+    renderTokens();
+    if (badCode) openWelcome(serverNote);
+    else if (justEntered && serverNote) toast(serverNote);
+    else if (justEntered) toast(wallet.count ? `You’re in. ${wallet.count} anonymous reports are ready for today.` : 'You’re in. Today’s 10 reports are used up; new ones arrive tomorrow.');
+    justEntered = false;
+  }
+  const codeOk = v => v.replace(/[^A-Za-z0-9]/g, '').length >= 6;
+  function useCode(v) {
+    store.set('invite', v); store.set('usedUpDay', -1); needCode = false; serverNote = null; justEntered = true;
+    pilotTopUp();
+  }
+  if (PILOT) $('invite-form').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const v = $('invite-code').value.trim();
+    if (!codeOk(v)) { serverNote = 'Invite codes look like K7M2-Q9XP.'; renderTokens(); return; }
+    $('invite-code').value = '';
+    useCode(v);
+  });
+
+  // ---------- welcome pop-up (pilot): asks for the invite code when the app opens without one, so volunteers
+  // don't have to find the form. The code stays on this phone afterwards, so it is asked for only once.
+  const welcome = $('welcome');
+  function openWelcome(err) {
+    if (!PILOT_READY || !welcome || typeof welcome.showModal !== 'function') return;
+    $('welcome-err').textContent = err || '';
+    $('welcome-err').hidden = !err;
+    if (!welcome.open) welcome.showModal();
+    $('welcome-code').focus();
+  }
+  if (PILOT_READY && welcome) {
+    $('welcome-form').addEventListener('submit', ev => {
+      ev.preventDefault();
+      const v = $('welcome-code').value.trim();
+      if (!codeOk(v)) { openWelcome(v ? 'Invite codes look like K7M2-Q9XP. Check it and try again.' : 'Type the invite code the research team gave you.'); return; }
+      $('welcome-code').value = '';
+      welcome.close();
+      useCode(v);
+    });
+    $('welcome-later').addEventListener('click', () => welcome.close());
+  }
   async function topUpTokens() {
+    if (PILOT) return pilotTopUp();
     const need = 10 - wallet.count;
     if (need > 0) wallet.finalize(issuer.signBlinded(deviceId, await wallet.prepare(need)));
     tokensReady = true;
@@ -2220,6 +2582,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
   fitPicker();
   area = startArea(cache.get(current), AREAS[0]);
   topUpTokens();
+  if (PILOT_READY && needCode) openWelcome();
 })();
 
 </script>
