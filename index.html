@@ -1659,11 +1659,12 @@ svg { flex: none; }
     return { count: c, mix: m, t: meta.t ?? Date.now(), label: meta.label || '' };
   }
 
-  // ---- weekly schedule: releases happen every Monday 00:00 Dhaka time (UTC+6, no daylight saving)
+  // ---- weekly schedule: releases happen every Saturday 00:00 Dhaka time (UTC+6, no daylight saving), so each
+  // published week runs Saturday to Friday
   const DAY = 86400000, WEEK = 7 * DAY, DHAKA = 6 * 3600000;
   function weekStart(now) {
     const midnight = Math.floor((now + DHAKA) / DAY) * DAY;          // local midnight, on a UTC-shifted clock
-    const dow = (new Date(midnight).getUTCDay() + 6) % 7;            // Monday = 0 … Sunday = 6
+    const dow = (new Date(midnight).getUTCDay() + 1) % 7;            // Saturday = 0 … Friday = 6
     return midnight - dow * DAY - DHAKA;
   }
   /* Publish a report history as weekly releases: week k (k = weeks … 1) covers [end − k weeks, end − (k − 1) weeks)
@@ -1934,21 +1935,21 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     if (priv) priv.innerHTML = '<div><b>Sent</b>The street segment, what you ticked and one anonymous token. The server notes only the time rounded down to 15 minutes.</div>' +
       '<div><b>Never sent</b>Your name, phone number, invite code or account, your GPS trace, or the exact time.</div>';
     const privNote = document.querySelector('#panel-report .more .small');
-    if (privNote) privNote.textContent = 'Every Monday the server publishes street totals with random noise added, then deletes the raw reports. No single report can be picked out of the map.';
+    if (privNote) privNote.textContent = 'Every Saturday the server publishes street totals with random noise added, then deletes the raw reports. No single report can be picked out of the map.';
     const step = document.querySelectorAll('#panel-about .steps li div')[1];
     if (step) step.innerHTML = '<b>People report streets anonymously.</b>Each invite code gets 10 blind-signed tokens a day. The server can check a token is valid but can’t tell which code it came from.';
     const note = document.createElement('div');
     note.className = 'pilot-note';
-    note.innerHTML = '<h3>About this pilot</h3><p>Reports go to the research team’s pilot server. With each report it stores only the street, what you ticked and the time rounded down to 15 minutes: no name, invite code, device ID or IP address. Every Monday it publishes the map with privacy noise and deletes the raw reports. Because reports are anonymous, they cannot be taken back once sent.</p>' +
+    note.innerHTML = '<h3>About this pilot</h3><p>Reports go to the research team’s pilot server. With each report it stores only the street, what you ticked and the time rounded down to 15 minutes: no name, invite code, device ID or IP address. Every Saturday it publishes the map with privacy noise and deletes the raw reports. Because reports are anonymous, they cannot be taken back once sent.</p>' +
       '<p>Your invite code is used only to give you 10 anonymous tokens a day. This phone keeps your priorities, your invite code and your unused tokens; clearing the browser’s site data removes them.</p>';
     $('panel-about').insertBefore(note, $('data-note'));
   }
 
-  // ---------- weekly publication: every Monday 00:00 Dhaka time the server releases noisy street statistics and
+  // ---------- weekly publication: every Saturday 00:00 Dhaka time the server releases noisy street statistics and
   // deletes the raw reports. Each area's simulated history covers the 3 weeks before the latest release and is
   // published the same way, with fixed seeds so the build tools see the same map.
   const W0 = P.weekStart(Date.now()), NEXT = W0 + 7 * DAY;
-  let nextUpdate = 'next Monday';
+  let nextUpdate = 'next Saturday';
   try { nextUpdate = new Date(NEXT).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' }); } catch (e) { /* keep the plain wording */ }
 
   // ---------- chrome shared by all areas
@@ -2003,7 +2004,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     const releases = PILOT ? [] : P.weeklyReleases(simReports, G.nEdges, W0, WEEKS);
     let pilotInfo = PILOT ? { loading: PILOT_READY, error: false, n: 0, latestT: null } : null;
     // Demo shortcut: "Publish now" and the defence test add their batch as an extra release stamped with the latest
-    // release time, so the rest of the map does not shift. The real server publishes each batch once, on Monday.
+    // release time, so the rest of the map does not shift. The real server publishes each batch once, on Saturday.
     function publish(batch, label) {
       const rel = P.release(batch, G.nEdges, P.prng((Math.random() * 4294967296) >>> 0), { t: W0, label });
       releases.push(rel);
@@ -2393,7 +2394,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       else if (pilotInfo.error) s = 'Couldn’t reach the pilot server, so the map shows no reports right now.';
       else if (pilotInfo.loading) s = 'Loading the latest published map…';
       else if (!pilotInfo.n) s = `Pilot in ${name}: no update has been published yet. The first weekly update comes on ${nextUpdate}.`;
-      else s = `Pilot in ${name}: ${pilotInfo.n} published update${pilotInfo.n > 1 ? 's' : ''} of anonymous reports from invited volunteers, on ${G.nEdges.toLocaleString()} street segments, with privacy noise (ε = ${P.epsilonPerReport()} per report). The map updates every Monday; the next update is on ${nextUpdate}.`;
+      else s = `Pilot in ${name}: ${pilotInfo.n} published update${pilotInfo.n > 1 ? 's' : ''} of anonymous reports from invited volunteers, on ${G.nEdges.toLocaleString()} street segments, with privacy noise (ε = ${P.epsilonPerReport()} per report). The map updates every Saturday; the next update is on ${nextUpdate}.`;
       $('data-note').textContent = s + tail;
     }
     async function loadReleases() {
