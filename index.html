@@ -1122,6 +1122,25 @@ svg { flex: none; }
   #app[data-search="on"] .suggest { margin-top: 4px; border: 0; box-shadow: none; max-height: none; padding: 0; }
 }
 
+/* Drop a pin (22 Dec, second round): a visible button under the search boxes, a "Choose on the map" suggestion, and a
+   pick mode where the map moves under a fixed pin (or a tap moves the pin) until the person confirms */
+.btn.droppin { align-self: stretch; justify-content: flex-start; gap: 10px; min-height: 44px; border-style: dashed; border-color: var(--green); color: var(--ink); font-weight: 600; }
+.btn.droppin svg { width: 20px; height: 20px; fill: none; stroke: var(--green); stroke-width: 2; stroke-linejoin: round; }
+.btn.droppin svg circle { fill: var(--green); stroke: none; }
+.places + .btn.droppin { margin-top: -6px; }
+.suggest li.pick .sg-ico { background: var(--green-soft); color: var(--green); }
+.pick-pin { position: absolute; left: 50%; top: 50%; z-index: 640; pointer-events: none; }
+.pick-pin.start { transform: translate(-50%, -50%); }
+.pick-pin.dest { transform: translate(-50%, -92%); }
+.pick-pin::after { content: ""; position: absolute; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: rgba(0, 0, 0, 0.35); }
+.pick-pin.start::after { display: none; }
+.pick-pin.dest::after { top: calc(100% - 2px); }
+.pickp { gap: 10px; padding-top: 8px; }
+.pickp h2 { font-size: 1.2rem; }
+.pick-near { margin: 0; font-size: 0.95rem; color: var(--ink-2); min-height: 1.4em; }
+.pickp .row .btn { flex: 1 1 0; min-height: 48px; font-size: 1rem; }
+#app[data-pick] .tabs { display: none; }
+
 </style>
 </head>
 <body>
@@ -1146,7 +1165,8 @@ svg { flex: none; }
 
   <main class="mapcard">
     <div id="map" role="application" aria-label="Map of streets. Tap to choose points or streets."></div>
-    <div class="maphint" id="maphint"><span>Search a place, or tap the map to set a start</span></div>
+    <div class="maphint" id="maphint"><span>Search a place, or tap the map to drop a pin</span></div>
+    <div class="pick-pin" id="pick-pin" aria-hidden="true" hidden></div>
     <button class="recenter" id="btn-recenter" type="button" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4"></circle><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"></path><circle cx="12" cy="12" r="7" class="ring"></circle></svg>Recenter
     </button>
@@ -1175,6 +1195,7 @@ svg { flex: none; }
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M8 4 5 7M8 4l3 3M16 20V4M16 20l-3-3M16 20l3-3"></path></svg><span class="sr-only">Swap start and destination</span>
           </button>
         </div>
+        <button class="btn droppin" id="btn-pick" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.3-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.7 12 21 12 21z"></path><circle cx="12" cy="9.8" r="2.3"></circle></svg><span id="btn-pick-label">Choose start on the map</span></button>
         <ul class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
         <p class="status" id="route-status" aria-live="polite"></p>
         <div class="cards" id="route-cards"></div>
@@ -1185,6 +1206,12 @@ svg { flex: none; }
         <div class="gain" id="route-gain"></div>
         <div class="why" id="route-why"></div>
         <button class="linkbtn" id="btn-clear" type="button">Clear route</button>
+      </section>
+
+      <section class="panel pickp" id="panel-pick" aria-labelledby="pick-title" hidden>
+        <h2 id="pick-title">Move the map to place your start</h2>
+        <p class="pick-near" id="pick-near" aria-live="polite"></p>
+        <div class="row"><button class="btn primary" id="btn-pick-ok" type="button">Set start</button><button class="btn" id="btn-pick-cancel" type="button">Cancel</button></div>
       </section>
 
       <section class="panel navp" id="panel-nav" aria-label="Directions" hidden>
@@ -2247,6 +2274,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
   const SVG = {
     person: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.2" r="3.1"/><path d="M12 11.6c-3.1 0-5.3 1.9-5.3 4.7V18h10.6v-1.7c0-2.8-2.2-4.7-5.3-4.7z"/></svg>',
     pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c-4 0-7.1 3.1-7.1 7 0 5.2 7.1 12.6 7.1 12.6s7.1-7.4 7.1-12.6c0-3.9-3.1-7-7.1-7z"/><circle cx="12" cy="9.3" r="2.7" class="hole"/></svg>',
+    drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6.3-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.7 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3" fill="currentColor" stroke="none"/></svg>',
     locate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>',
     place: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.5c-3.9 0-7 3-7 6.9 0 5.1 7 12.1 7 12.1s7-7 7-12.1c0-3.9-3.1-6.9-7-6.9zm0 9.6a2.7 2.7 0 1 1 0-5.4 2.7 2.7 0 0 1 0 5.4z"/></svg>',
     road: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3 5 21M16 3l3 18M12 4v3M12 10.5v3M12 17v3"/></svg>',
@@ -2456,6 +2484,10 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     const POPULAR = ['University', 'Bus stop', 'Hospital'].flatMap(k => index.filter(e => e.kind === k).slice(0, k === 'University' ? 4 : 2));
     const label = { A: '', B: '' }, pt = { A: null, B: null };   // pt: the chosen place itself, which may sit off the street
     const inputOf = w => $(w === 'A' ? 'q-from' : 'q-to');
+    function spotLabel(lat, lon, n) {          // label for a tapped or dropped spot: the street right there, if it has a name
+      const hit = G.nearestEdge(lat, lon), name = hit && hit.distance < 60 ? G.edgeName(hit.edge) : '';
+      return name ? 'Near ' + name : nearLabel(n);
+    }
     function nearLabel(n) {
       let name = '';
       for (let k = G.off[n]; k < G.off[n + 1] && !name; k++) name = G.edgeName(G.adj[k]);
@@ -2477,7 +2509,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       if (S.result) fitRoute(); else if (n != null) map.panTo(G.nodes[n]);
     }
     const sug = $('suggest'); let sugFor = null, sugItems = [], sugActive = -1;
-    const kindIcon = e => e.mine ? SVG.locate : e.kind === 'Street' ? SVG.road : e.kind === 'Bus stop' ? SVG.bus : SVG.place;
+    const kindIcon = e => e.pick ? SVG.drop : e.mine ? SVG.locate : e.kind === 'Street' ? SVG.road : e.kind === 'Bus stop' ? SVG.bus : SVG.place;
     function openSuggest(w) {
       sugFor = w;
       // a box that still shows its current choice ("BRAC University", "Near …") suggests from scratch; typing replaces it
@@ -2485,11 +2517,15 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       const hits = q ? CA.nav.search(index, q, 8) : POPULAR;
       sugItems = [];
       if (w === 'A' && (!q || 'your location'.startsWith(q.toLowerCase()))) sugItems.push({ mine: true, name: 'Your location', kind: 'Uses your phone’s location, which stays on your phone' });
+      // "Choose on the map" comes first before anything is typed, and after the matches once the person types
+      const pickItem = { pick: true, name: 'Choose on the map', kind: 'Drop a pin exactly where you want' };
+      if (!q) sugItems.push(pickItem);
       sugItems.push(...hits);
+      if (q) sugItems.push(pickItem);
       sugActive = -1;
-      let html = sugItems.map((e, i) => `<li role="option" id="sg-${i}" aria-selected="false" data-i="${i}"${e.mine ? ' class="mine"' : ''}><span class="sg-ico">${kindIcon(e)}</span><span class="sg-name">${esc(e.name)}<span class="sg-kind">${esc(e.kind)}</span></span></li>`);
+      let html = sugItems.map((e, i) => `<li role="option" id="sg-${i}" aria-selected="false" data-i="${i}"${e.mine ? ' class="mine"' : e.pick ? ' class="pick"' : ''}><span class="sg-ico">${kindIcon(e)}</span><span class="sg-name">${esc(e.name)}<span class="sg-kind">${esc(e.kind)}</span></span></li>`);
       if (!q && hits.length) html.splice(sugItems.length - hits.length, 0, `<li class="sg-head" role="presentation">Popular in ${esc(areaName)}</li>`);
-      if (q && !hits.length) html.push(`<li class="sg-empty" role="presentation">Nothing called “${esc(q)}” in ${esc(areaName)}. Try another spelling, or tap the map.</li>`);
+      if (q && !hits.length) html.splice(html.length - 1, 0, `<li class="sg-empty" role="presentation">Nothing called “${esc(q)}” in ${esc(areaName)}. Try another spelling, or choose on the map.</li>`);
       sug.innerHTML = html.join('');
       sug.hidden = false; input.setAttribute('aria-expanded', 'true'); input.removeAttribute('aria-activedescendant');
     }
@@ -2515,6 +2551,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       if (!e || !w) return;
       leaveSearch();
       if (e.mine) { useMyLocation(w); return; }
+      if (e.pick) { enterPick(w); return; }
       setPoint(w, G.nearestNode(e.lat, e.lon), e.name, [e.lat, e.lon]);
       if (w === 'A' && S.B == null) inputOf('B').focus();          // next question: where to?
     }
@@ -2541,6 +2578,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       const presetName = S.preset === 'custom' ? 'your own mix' : C.PRESETS[S.preset].label.toLowerCase();
       const blank = () => { cards.innerHTML = gain.innerHTML = why.innerHTML = ''; };
       $('btn-start').hidden = $('start-note').hidden = !r;
+      $('btn-pick-label').textContent = S.A == null ? 'Choose start on the map' : S.B == null ? 'Choose destination on the map' : 'Change destination on the map';
       $('btn-clear').hidden = S.A == null && S.B == null;
       if (S.A == null) { status.textContent = 'Where are you starting from?'; blank(); return; }
       if (S.B == null) { status.textContent = 'Where are you going?'; blank(); return; }
@@ -2710,7 +2748,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     }
 
     // ---------- tabs
-    const TABS = { route: 'Search a place, or tap the map to set a start', report: 'Tap a street to report it', prefs: 'Routes update as you change your priorities', about: PILOT ? 'How reports become the shared map' : 'Try the defence test, then check the street on the map' };
+    const TABS = { route: 'Search a place, or tap the map to drop a pin', report: 'Tap a street to report it', prefs: 'Routes update as you change your priorities', about: PILOT ? 'How reports become the shared map' : 'Try the defence test, then check the street on the map' };
     function setTab(t) {
       S.tab = t;
       setSheet(true);
@@ -2726,6 +2764,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
 
     // ---------- events (all bound to this area; destroy() unbinds them)
     map.on('click', ev => {
+      if (picking) { map.panTo(ev.latlng); return; }
       if (nav.on) return;
       const { lat, lng } = ev.latlng;
       if (S.tab === 'report' || S.tab === 'about') {
@@ -2735,7 +2774,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       }
       const n = G.nearestNode(lat, lng);
       if (n == null) return;
-      if (S.A == null || S.B != null) { S.A = n; S.B = null; label.A = nearLabel(n); label.B = ''; pt.A = G.nodes[n]; pt.B = null; } else { S.B = n; label.B = nearLabel(n); pt.B = G.nodes[n]; }
+      if (S.A == null || S.B != null) { S.A = n; S.B = null; label.A = spotLabel(lat, lng, n); label.B = ''; pt.A = [lat, lng]; pt.B = null; } else { S.B = n; label.B = spotLabel(lat, lng, n); pt.B = [lat, lng]; }
       syncInputs(); computeRoute();
     });
     for (const k of ['route', 'report', 'prefs', 'about']) on($('tab-' + k), 'click', () => setTab(k));
@@ -2767,6 +2806,40 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     on($('btn-swap'), 'click', () => { [S.A, S.B] = [S.B, S.A]; [label.A, label.B] = [label.B, label.A]; [pt.A, pt.B] = [pt.B, pt.A]; syncInputs(); computeRoute(); });
     on($('route-gain'), 'click', ev => { const b = ev.target.closest('[data-go]'); if (b) setTab(b.dataset.go); });
     on($('btn-clear'), 'click', () => { S.A = S.B = null; label.A = label.B = ''; pt.A = pt.B = null; syncInputs(); computeRoute(); });
+    // ---------- drop a pin: the map moves under a fixed pin (or a tap moves it there), then the person confirms
+    let picking = null;
+    const pickPin = $('pick-pin');
+    function pickLabel() {
+      const c = map.getCenter(), hit = G.nearestEdge(c.lat, c.lng);
+      $('pick-near').textContent = !hit || hit.distance > 300 ? `Outside ${areaName}: move the pin onto a street` : (G.edgeName(hit.edge) ? 'Near ' + G.edgeName(hit.edge) : 'On an unnamed street or path');
+    }
+    function enterPick(w) {
+      leaveSearch(); picking = w; appEl.dataset.pick = w;
+      pickPin.className = 'pick-pin ' + (w === 'A' ? 'start' : 'dest');
+      pickPin.innerHTML = w === 'A' ? `<div class="mk mk-start">${SVG.person}</div>` : `<div class="mk mk-dest">${SVG.pin}</div>`;
+      pickPin.hidden = false;
+      pins[w === 'A' ? 'a' : 'b'].remove();
+      $('pick-title').textContent = w === 'A' ? 'Move the map to place your start' : 'Move the map to place your destination';
+      $('btn-pick-ok').textContent = w === 'A' ? 'Set start' : 'Set destination';
+      $('panel-route').hidden = true; $('panel-pick').hidden = false; setSheet(true);
+      $('maphint').firstElementChild.textContent = 'Drag the map, or tap a spot';
+      if (S[w] != null) map.panTo(G.nodes[S[w]]);
+      pickLabel();
+    }
+    function exitPick() {
+      picking = null; delete appEl.dataset.pick; pickPin.hidden = true; $('panel-pick').hidden = true;
+      setTab(S.tab); drawRoute();
+    }
+    map.on('move', () => { if (picking) pickLabel(); });
+    on($('btn-pick'), 'click', () => enterPick(S.A == null ? 'A' : 'B'));
+    on($('btn-pick-cancel'), 'click', exitPick);
+    on($('btn-pick-ok'), 'click', () => {
+      const c = map.getCenter(), hit = G.nearestEdge(c.lat, c.lng);
+      if (!hit || hit.distance > 300) { toast(`Move the pin onto a street in ${areaName}.`); return; }
+      const w = picking, n = G.nearestNode(c.lat, c.lng);
+      exitPick(); setPoint(w, n, spotLabel(c.lat, c.lng, n), [c.lat, c.lng]);
+    });
+
     // ---------- walking the route (Start). The phone's position is shown on the map and used for the next turn;
     // it never leaves the phone and is not part of any report.
     const nav = { on: false, watch: null, lock: null, follow: true, dir: null, fix: null, offN: 0, arrived: false };
@@ -2952,8 +3025,8 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
 
     return {
       destroy() {
-        stopWatching(); delete appEl.dataset.nav; delete appEl.dataset.search;
-        $('panel-nav').hidden = true; $('btn-recenter').hidden = true; closeSuggest();
+        stopWatching(); delete appEl.dataset.nav; delete appEl.dataset.search; delete appEl.dataset.pick;
+        $('panel-nav').hidden = true; $('panel-pick').hidden = true; $('pick-pin').hidden = true; $('btn-recenter').hidden = true; closeSuggest();
         ac.abort();
         themeWatch.disconnect();
         if (sizeWatch) sizeWatch.disconnect();
