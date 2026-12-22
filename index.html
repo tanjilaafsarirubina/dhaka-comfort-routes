@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="description" content="A prototype walking router for Dhaka that avoids streets people reported as uncomfortable, with anonymous reports and a private map. Demo data.">
 <title>Dhaka Comfort Routes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1031,6 +1031,97 @@ svg { flex: none; }
   #toast { bottom: 24px; left: calc(200px + 50%); }
 }
 
+/* ======================================================================
+ * 22 Dec 2026: type-ahead search, clear start and destination markers, and walking directions (Start)
+ * ==================================================================== */
+.places { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "from swap" "to swap"; }
+.places .field.from { grid-area: from; }
+.places .field.to { grid-area: to; }
+.places .swap { grid-area: swap; grid-column: auto; grid-row: auto; }
+.places .back { grid-area: back; display: none; }
+.field { padding-right: 4px; }
+.field input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; padding: 0 4px; font-size: 1rem; color: var(--ink); }
+.field input::placeholder { color: var(--muted); opacity: 1; }
+.field input:focus { outline: none; }
+.field:focus-within { background: var(--panel); box-shadow: inset 0 0 0 2px var(--green); }
+.field .clear { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: none; border-radius: 50%; cursor: pointer; color: var(--muted); }
+.field .clear:hover { background: var(--panel-2); color: var(--ink); }
+.field .clear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.ico { display: grid; place-items: center; flex: none; width: 26px; height: 26px; }
+.ico.start { border-radius: 50%; background: #1f2a26; color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #c9d3cd; }
+.ico.start svg { width: 18px; height: 18px; fill: currentColor; }
+.ico.dest svg { width: 27px; height: 27px; fill: #d93025; }
+.ico.dest .hole, .mk-dest .hole { fill: #fff; }
+
+.suggest { list-style: none; margin: -6px 0 0; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel); box-shadow: var(--lift); max-height: 52vh; overflow: auto; }
+.suggest li { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; cursor: pointer; }
+.suggest li[aria-selected="true"], .suggest li:hover { background: var(--panel-2); }
+.suggest .sg-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--panel-2); color: var(--ink-2); }
+.suggest .sg-ico svg { width: 18px; height: 18px; }
+.suggest li.mine .sg-ico { background: rgba(26, 115, 232, 0.14); color: #1a73e8; }
+.suggest .sg-name { min-width: 0; font-weight: 600; font-size: 0.95rem; line-height: 1.25; }
+.suggest .sg-kind { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 400; }
+.suggest .sg-head { cursor: default; padding: 6px 10px 2px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.suggest .sg-head:hover { background: none; }
+.suggest .sg-empty { cursor: default; color: var(--ink-2); font-size: 0.9rem; }
+.suggest .sg-empty:hover { background: none; }
+
+.btn.start svg { width: 20px; height: 20px; fill: currentColor; }
+/* the Start button stays in reach: it sticks to the bottom of the panel when the route details are longer than the panel */
+.btn.start { position: sticky; bottom: 10px; z-index: 2; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); }
+.locnote { margin-top: -8px; }
+
+.mk { display: grid; place-items: center; }
+.mk-start { width: 32px; height: 32px; border-radius: 50%; background: #1f2a26; color: #fff; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+.mk-start svg { width: 20px; height: 20px; fill: currentColor; }
+.mk-dest { width: 38px; height: 42px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
+.mk-dest svg { width: 38px; height: 42px; fill: #d93025; stroke: #fff; stroke-width: 1.2; }
+.mk-me { width: 20px; height: 20px; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(26, 115, 232, 0.22), 0 1px 4px rgba(0, 0, 0, 0.3); }
+
+.navp { gap: 12px; padding-top: 8px; }
+.navp .step { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r-md); background: var(--green); color: var(--on-green); }
+.navp .turn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
+.navp .turn svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.navp .step-text { margin: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 650; line-height: 1.2; }
+.navp .step-dist { margin: 2px 0 0; font-size: 0.95rem; }
+.nav-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: 12px; background: #fdecea; color: #7c1a10; font-size: 0.92rem; }
+.nav-alert span { flex: 1 1 200px; }
+.nav-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nav-foot p { margin: 0; font-family: var(--font-display); font-weight: 650; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+#app[data-nav="on"] .tabs { display: none; }
+
+.recenter { position: absolute; right: 12px; bottom: 58px; z-index: 600; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px 6px 10px;
+  border: 0; border-radius: 999px; background: var(--panel); color: var(--ink); font-weight: 600; font-size: 0.88rem; box-shadow: var(--lift); cursor: pointer; }
+.recenter svg, .loc-ico svg { width: 20px; height: 20px; fill: #1a73e8; stroke: #1a73e8; stroke-width: 2; stroke-linecap: round; }
+.recenter svg .ring, .loc-ico svg .ring { fill: none; }
+
+#loc-dialog { width: min(92vw, 400px); max-height: 92vh; border: 0; border-radius: var(--r-lg); padding: 0; background: var(--panel); color: var(--ink); box-shadow: var(--lift); }
+#loc-dialog::backdrop { background: rgba(8, 24, 18, 0.5); }
+#loc-dialog form { display: flex; flex-direction: column; gap: 10px; padding: 24px 22px 18px; }
+#loc-dialog h2 { margin: 4px 0 0; font-family: var(--font-display); font-size: 1.45rem; font-weight: 650; line-height: 1.15; }
+#loc-dialog p { margin: 0; color: var(--ink-2); font-size: 0.95rem; }
+#loc-dialog .quiet { background: var(--green-soft); color: var(--ink); border-radius: 12px; padding: 10px 12px; font-size: 0.9rem; }
+#loc-dialog .btn.wide { min-height: 50px; }
+.loc-ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(26, 115, 232, 0.14); }
+.loc-ico svg { width: 26px; height: 26px; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .nav-alert { background: #3b1c18; color: #ffcfc8; }
+  :root:not([data-theme="light"]) .ico.start { box-shadow: 0 0 0 2px #fff; }
+}
+:root[data-theme="dark"] .nav-alert { background: #3b1c18; color: #ffcfc8; }
+
+/* Phones: tapping a search box opens a full-screen search, so the keyboard can't cover the box or its suggestions */
+@media (max-width: 899px) {
+  #app[data-search="on"] .sheet { position: fixed; inset: 0; z-index: 1200; margin: 0; border-radius: 0; box-shadow: none; padding-top: env(safe-area-inset-top, 0px); }
+  #app[data-search="on"] .sheet-body { max-height: none; height: 100%; }
+  #app[data-search="on"] .grabber { display: none; }
+  #app[data-search="on"] .places { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "back from swap" "back to swap"; padding-top: 12px; }
+  #app[data-search="on"] .places .back { display: grid; align-self: start; border: 0; }
+  #app[data-search="on"] #panel-route > :not(.places):not(.suggest) { display: none !important; }
+  #app[data-search="on"] .suggest { margin-top: 4px; border: 0; box-shadow: none; max-height: none; padding: 0; }
+}
+
 </style>
 </head>
 <body>
@@ -1055,7 +1146,10 @@ svg { flex: none; }
 
   <main class="mapcard">
     <div id="map" role="application" aria-label="Map of streets. Tap to choose points or streets."></div>
-    <div class="maphint" id="maphint"><span>Tap the map to set a start, then a destination</span></div>
+    <div class="maphint" id="maphint"><span>Search a place, or tap the map to set a start</span></div>
+    <button class="recenter" id="btn-recenter" type="button" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4"></circle><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"></path><circle cx="12" cy="12" r="7" class="ring"></circle></svg>Recenter
+    </button>
     <div class="legend" aria-hidden="true">
       <div class="ramp"><span data-short="Discomfort">Reported discomfort</span><i id="lg1"></i><i id="lg2"></i><i id="lg3"></i></div>
       <div class="lines"><span class="swatch"><i></i>Comfort route</span><span class="swatch"><i class="dash"></i>Shortest</span></div>
@@ -1067,18 +1161,38 @@ svg { flex: none; }
     <div class="sheet-body" id="sheet-body">
 
       <section class="panel" id="panel-route" role="tabpanel" aria-labelledby="tab-route">
-        <div class="places">
-          <div class="field"><span class="dot a" aria-hidden="true">A</span><label for="sel-from" class="sr-only">Start</label><select id="sel-from"></select></div>
-          <div class="field"><span class="dot b" aria-hidden="true">B</span><label for="sel-to" class="sr-only">Destination</label><select id="sel-to"></select></div>
+        <div class="places" id="places">
+          <button class="iconbtn back" id="btn-search-back" type="button" title="Back to the map">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg><span class="sr-only">Back to the map</span>
+          </button>
+          <div class="field from"><span class="ico start"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.2" r="3.1"></circle><path d="M12 11.6c-3.1 0-5.3 1.9-5.3 4.7V18h10.6v-1.7c0-2.8-2.2-4.7-5.3-4.7z"></path></svg></span><label for="q-from" class="sr-only">Start</label>
+            <input id="q-from" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Choose a start">
+            <button class="clear" type="button" data-clear="A" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg><span class="sr-only">Clear the start</span></button></div>
+          <div class="field to"><span class="ico dest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c-4 0-7.1 3.1-7.1 7 0 5.2 7.1 12.6 7.1 12.6s7.1-7.4 7.1-12.6c0-3.9-3.1-7-7.1-7z"></path><circle cx="12" cy="9.3" r="2.7" class="hole"></circle></svg></span><label for="q-to" class="sr-only">Destination</label>
+            <input id="q-to" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" placeholder="Where to?">
+            <button class="clear" type="button" data-clear="B" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg><span class="sr-only">Clear the destination</span></button></div>
           <button class="iconbtn swap" id="btn-swap" type="button" title="Swap start and destination">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M8 4 5 7M8 4l3 3M16 20V4M16 20l-3-3M16 20l3-3"></path></svg><span class="sr-only">Swap start and destination</span>
           </button>
         </div>
+        <ul class="suggest" id="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
         <p class="status" id="route-status" aria-live="polite"></p>
         <div class="cards" id="route-cards"></div>
+        <button class="btn primary wide start" id="btn-start" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 5 20.2l.8.8 6.2-2.9 6.2 2.9.8-.8z"></path></svg>Start
+        </button>
+        <p class="small locnote" id="start-note" hidden>Start uses your location to show where you are. It stays on your phone: never sent, never stored.</p>
         <div class="gain" id="route-gain"></div>
         <div class="why" id="route-why"></div>
         <button class="linkbtn" id="btn-clear" type="button">Clear route</button>
+      </section>
+
+      <section class="panel navp" id="panel-nav" aria-label="Directions" hidden>
+        <div class="step"><span class="turn" id="nav-icon" aria-hidden="true"></span>
+          <div><p class="step-text" id="nav-step" aria-live="polite">Finding your location…</p><p class="step-dist" id="nav-dist"></p></div></div>
+        <div class="nav-alert" id="nav-alert" hidden><span id="nav-alert-text"></span><button class="btn" id="btn-reroute" type="button">New route from here</button></div>
+        <div class="nav-foot"><p id="nav-left"></p><button class="btn" id="btn-end" type="button">End</button></div>
+        <p class="small locnote">Your location stays on your phone. It is never sent or stored.</p>
       </section>
 
       <section class="panel" id="panel-report" role="tabpanel" aria-labelledby="tab-report" hidden>
@@ -1188,6 +1302,17 @@ svg { flex: none; }
       <button class="btn primary wide" type="submit">Start</button>
       <button class="btn ghost wide" id="welcome-later" type="button">Look around first</button>
       <p class="tip">Tip: add this page to your home screen, and it opens like an app with one tap.</p>
+    </form>
+  </dialog>
+
+  <dialog id="loc-dialog" aria-labelledby="loc-title">
+    <form method="dialog">
+      <span class="loc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"></circle><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"></path><circle cx="12" cy="12" r="7" class="ring"></circle></svg></span>
+      <h2 id="loc-title">Use your location?</h2>
+      <p>The app shows where you are on the map and when to turn.</p>
+      <p class="quiet"><b>Your location stays on this phone.</b> It is never sent to our server and never stored, and it is not part of any report.</p>
+      <button class="btn primary wide" value="ok" type="submit">Continue</button>
+      <button class="btn ghost wide" value="no" type="submit">Not now</button>
     </form>
   </dialog>
 
@@ -1833,6 +1958,172 @@ svg { flex: none; }
   CA.reports = { coarsen, ReportServer };
 })(globalThis.CA = globalThis.CA || {});
 
+/* Place search and walking directions (added 22 Dec 2026, after volunteers' feedback).
+ *
+ * search:     type-ahead over the area's named places (universities, hospitals, markets, bus stops, schools) and its
+ *             street names, all from OpenStreetMap data already in the page. Nothing is sent anywhere.
+ * directions: turns along a route (from the street names and the angles between street segments), and where a
+ *             phone's position falls along the route. The position comes from the phone and stays on the phone.
+ */
+(function (CA) {
+  'use strict';
+  const R = 6371008.8, RAD = Math.PI / 180;
+
+  // ---------- geometry
+  function distance(a, b) {          // metres between [lat, lon] points
+    const h = Math.sin((b[0] - a[0]) * RAD / 2) ** 2 + Math.cos(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.sin((b[1] - a[1]) * RAD / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function bearing(a, b) {           // degrees clockwise from north
+    const y = Math.sin((b[1] - a[1]) * RAD) * Math.cos(b[0] * RAD);
+    const x = Math.cos(a[0] * RAD) * Math.sin(b[0] * RAD) - Math.sin(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.cos((b[1] - a[1]) * RAD);
+    return (Math.atan2(y, x) / RAD + 360) % 360;
+  }
+  const turnAngle = (inB, outB) => { let d = outB - inB; while (d > 180) d -= 360; while (d <= -180) d += 360; return d; };
+
+  // ---------- search
+  const norm = s => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const KIND_BOOST = { University: 14, College: 8, Hospital: 8, Market: 6, 'Bus stop': 6, School: 3, Street: 5 };
+  // Dhaka names are spelled many ways in English (Progoti / Pragati, Bashundhara / Basundhara), so a typed word may
+  // also match on its consonants alone: drop vowels, the h of sh/th/dh..., and doubled letters.
+  const skel = w => w.replace(/([sctdbkgpj])h/g, '$1').replace(/[aeiouyw]/g, '').replace(/(.)\1+/g, '$1');
+
+  function entry(name, kind, lat, lon) {
+    const n = norm(name), words = n.split(' ').filter(Boolean);
+    const alias = [];
+    if (words.length >= 2) {
+      alias.push(words.map(w => w[0]).join(''));                       // East West University -> ewu
+      alias.push(words[0] + words.slice(1).map(w => w[0]).join(''));   // BRAC University -> bracu
+    }
+    return { name, kind, lat, lon, norm: n, words, alias, skels: words.map(skel) };
+  }
+
+  function buildIndex(G, places) {
+    const out = [], seen = new Set();
+    for (const p of places || []) {
+      const e = entry(p[0], p[1], p[2], p[3]);
+      if (!e.norm || seen.has(e.norm)) continue;
+      seen.add(e.norm); out.push(e);
+    }
+    // one entry per street name, placed on the stretch nearest the middle of all its stretches
+    const byName = new Map();
+    for (let e = 0; e < G.nEdges; e++) {
+      const name = G.edgeName(e); if (!name) continue;
+      const g = G.edgeGeom(e), mid = g[Math.floor(g.length / 2)];
+      if (!byName.has(name)) byName.set(name, []);
+      byName.get(name).push(mid);
+    }
+    for (const [name, mids] of byName) {
+      const c = [mids.reduce((s, m) => s + m[0], 0) / mids.length, mids.reduce((s, m) => s + m[1], 0) / mids.length];
+      let best = mids[0], bd = Infinity;
+      for (const m of mids) { const d = (m[0] - c[0]) ** 2 + (m[1] - c[1]) ** 2; if (d < bd) { bd = d; best = m; } }
+      const e = entry(name, 'Street', best[0], best[1]);
+      if (!e.norm || seen.has(e.norm)) continue;
+      seen.add(e.norm); out.push(e);
+    }
+    return out;
+  }
+
+  function score(e, toks, q) {
+    let s = 0;
+    if (e.norm.startsWith(q)) s += 100;
+    else if (e.norm.includes(' ' + q)) s += 50;
+    for (const t of toks) {
+      let best = 0;
+      for (const w of e.words) {
+        if (w === t) best = Math.max(best, 30);
+        else if (w.startsWith(t)) best = Math.max(best, 20);
+        else if (t.length >= 3 && w.includes(t)) best = Math.max(best, 6);
+      }
+      for (const a of e.alias) if (a === t) best = Math.max(best, 28); else if (t.length >= 2 && a.startsWith(t)) best = Math.max(best, 12);
+      if (!best && t.length >= 4) { const k = skel(t); if (k.length >= 3) for (const w of e.skels) if (w.startsWith(k)) best = Math.max(best, 10); }
+      if (!best) return 0;                       // every typed word has to match
+      s += best;
+    }
+    return s + (KIND_BOOST[e.kind] || 0) - e.norm.length / 40;
+  }
+  function search(index, query, limit = 8) {
+    const q = norm(query); if (!q) return [];
+    const toks = q.split(' ');
+    const hits = [];
+    for (const e of index) { const s = score(e, toks, q); if (s > 0) hits.push([s, e]); }
+    hits.sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name));
+    return hits.slice(0, limit).map(h => h[1]);
+  }
+
+  // ---------- directions
+  const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+  function maneuverText(m) {
+    const onto = m.name ? ` onto ${m.name}` : '';
+    switch (m.type) {
+      case 'start': return `Head ${COMPASS[Math.round(m.bearing / 45) % 8]}${m.name ? ' on ' + m.name : ''}`;
+      case 'left': return `Turn left${onto}`;
+      case 'right': return `Turn right${onto}`;
+      case 'slight-left': return `Keep left${onto}`;
+      case 'slight-right': return `Keep right${onto}`;
+      case 'uturn': return 'Turn around';
+      case 'straight': return `Continue onto ${m.name}`;
+      default: return 'Arrive at your destination';
+    }
+  }
+  // Route geometry in walking order, with the distance from the start to every point, and the turns along it.
+  function directions(G, path) {
+    const pts = [], startOf = [];
+    path.edges.forEach((e, i) => {
+      let g = G.edgeGeom(e);
+      if (G.edges[e][0] !== path.nodes[i]) g = g.slice().reverse();
+      startOf.push(Math.max(0, pts.length - 1));
+      for (let k = pts.length ? 1 : 0; k < g.length; k++) pts.push(g[k]);
+    });
+    const cum = new Float64Array(pts.length);
+    for (let i = 1; i < pts.length; i++) cum[i] = cum[i - 1] + distance(pts[i - 1], pts[i]);
+    const total = pts.length ? cum[pts.length - 1] : 0;
+    const steps = [];
+    if (pts.length >= 2) steps.push({ type: 'start', at: 0, name: G.edgeName(path.edges[0]), bearing: bearing(pts[0], pts[1]) });
+    for (let i = 1; i < path.edges.length; i++) {
+      const j = startOf[i];                      // the junction point between edge i-1 and edge i
+      if (j < 1 || j + 1 >= pts.length) continue;
+      // look a few metres back and ahead, so tiny kinks in the street drawing don't count as turns
+      let a = j - 1; while (a > 0 && cum[j] - cum[a] < 8) a--;
+      let b = j + 1; while (b < pts.length - 1 && cum[b] - cum[j] < 8) b++;
+      const d = turnAngle(bearing(pts[a], pts[j]), bearing(pts[j], pts[b]));
+      const name = G.edgeName(path.edges[i]), renamed = name !== G.edgeName(path.edges[i - 1]);
+      let type = null;
+      if (Math.abs(d) >= 150) type = 'uturn';
+      else if (Math.abs(d) >= 50) type = d < 0 ? 'left' : 'right';
+      else if (Math.abs(d) >= 25 && renamed) type = d < 0 ? 'slight-left' : 'slight-right';
+      else if (renamed && name) type = 'straight';
+      if (!type) continue;
+      const prev = steps[steps.length - 1];
+      if (prev && cum[j] - prev.at < 12 && prev.type !== 'start') steps.pop();   // two turns at one junction: keep the second
+      steps.push({ type, at: cum[j], name });
+    }
+    steps.push({ type: 'arrive', at: total, name: '' });
+    for (const s of steps) s.text = maneuverText(s);
+    return { pts, cum, total, steps };
+  }
+  // Where a position falls along the route: metres from the start, and metres away from the line.
+  function locate(dir, lat, lon) {
+    const { pts, cum } = dir;
+    if (pts.length < 2) return { along: 0, off: Infinity };
+    const lat0 = lat * RAD, kx = Math.cos(lat0) * R * RAD, ky = R * RAD;
+    let best = { along: 0, off: Infinity };
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const ax = (pts[i][1] - lon) * kx, ay = (pts[i][0] - lat) * ky;
+      const bx = (pts[i + 1][1] - lon) * kx, by = (pts[i + 1][0] - lat) * ky;
+      const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+      const t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+      const px = ax + t * dx, py = ay + t * dy, off = Math.sqrt(px * px + py * py);
+      if (off < best.off) best = { along: cum[i] + t * (cum[i + 1] - cum[i]), off };
+    }
+    return best;
+  }
+  function nextStep(dir, along) { return dir.steps.find(s => s.at > along + 3) || dir.steps[dir.steps.length - 1]; }
+
+  CA.nav = { buildIndex, search, norm, directions, locate, nextStep, distance, bearing, turnAngle };
+})(typeof window !== 'undefined' ? (window.CA = window.CA || {}) : (globalThis.CA = globalThis.CA || {}));
+
 document.documentElement.lang = 'en';   // the page language, for screen readers (WCAG 3.1.1)
 /* Dhaka Comfort Routes — app logic: map drawing, panels, area switching, and the in-page demo backend.
  * Core logic lives in graph.js, routing.js, comfort.js, privacy.js, tokens.js and reports.js (unit-tested in Node).
@@ -1952,6 +2243,38 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
   let nextUpdate = 'next Saturday';
   try { nextUpdate = new Date(NEXT).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' }); } catch (e) { /* keep the plain wording */ }
 
+  // ---------- icons for search results and walking directions
+  const SVG = {
+    person: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.2" r="3.1"/><path d="M12 11.6c-3.1 0-5.3 1.9-5.3 4.7V18h10.6v-1.7c0-2.8-2.2-4.7-5.3-4.7z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c-4 0-7.1 3.1-7.1 7 0 5.2 7.1 12.6 7.1 12.6s7.1-7.4 7.1-12.6c0-3.9-3.1-7-7.1-7z"/><circle cx="12" cy="9.3" r="2.7" class="hole"/></svg>',
+    locate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>',
+    place: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.5c-3.9 0-7 3-7 6.9 0 5.1 7 12.1 7 12.1s7-7 7-12.1c0-3.9-3.1-6.9-7-6.9zm0 9.6a2.7 2.7 0 1 1 0-5.4 2.7 2.7 0 0 1 0 5.4z"/></svg>',
+    road: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3 5 21M16 3l3 18M12 4v3M12 10.5v3M12 17v3"/></svg>',
+    bus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="14" rx="3"/><path d="M5 11h14M8 17.5V20M16 17.5V20"/></svg>',
+  };
+  const TURN = {
+    start: '<svg viewBox="0 0 24 24"><path d="M12 3 5.5 19.5 12 16l6.5 3.5z" fill="currentColor" stroke="none"/></svg>',
+    straight: '<svg viewBox="0 0 24 24"><path d="M12 20V5M6.5 10.5 12 5l5.5 5.5"/></svg>',
+    left: '<svg viewBox="0 0 24 24"><path d="M17 20v-7a3 3 0 0 0-3-3H6M10 6 6 10l4 4"/></svg>',
+    right: '<svg viewBox="0 0 24 24"><path d="M7 20v-7a3 3 0 0 1 3-3h8M14 6l4 4-4 4"/></svg>',
+    'slight-left': '<svg viewBox="0 0 24 24"><path d="M15 20v-5.5L8 7.5M8 13V7.5h5.5"/></svg>',
+    'slight-right': '<svg viewBox="0 0 24 24"><path d="M9 20v-5.5l7-7M16 13V7.5h-5.5"/></svg>',
+    uturn: '<svg viewBox="0 0 24 24"><path d="M8 20V9a4 4 0 0 1 8 0v4M12.5 10.5 16 14l3.5-3.5"/></svg>',
+    arrive: '<svg viewBox="0 0 24 24"><path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5.1 7 12.1 7 12.1s7-7 7-12.1c0-3.9-3.1-6.9-7-6.9z" fill="currentColor" stroke="none"/><circle cx="12" cy="9.4" r="2.5" fill="var(--green)" stroke="none"/></svg>',
+  };
+  const LOC_BLOCKED = 'Location is blocked for this site. To allow it, open Chrome’s menu (⋮), then Settings, Site settings, Location.';
+  // Before the browser's own location prompt, say plainly what the location is used for and that it stays on the phone.
+  const locDialog = $('loc-dialog');
+  function askLocation() {
+    if (store.get('locOk', 0) || !locDialog || typeof locDialog.showModal !== 'function') return Promise.resolve(true);
+    return new Promise(done => {
+      locDialog.returnValue = '';
+      locDialog.addEventListener('close', () => { const ok = locDialog.returnValue === 'ok'; if (ok) store.set('locOk', 1); done(ok); }, { once: true });
+      locDialog.showModal();
+    });
+  }
+  const isPhone = () => window.innerWidth < 900;
+
   // ---------- chrome shared by all areas
   // Phones: the panel is a bottom sheet that can be lowered to see more map. Leaflet re-measures on window resize.
   const appEl = $('app');
@@ -2054,7 +2377,9 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       halo: L.polyline([], opt({ lineCap: 'round', lineJoin: 'round' })).addTo(map),
       comfort: L.polyline([], opt({ lineCap: 'round', lineJoin: 'round' })).addTo(map),
     };
-    const pinIcon = k => L.divIcon({ className: '', html: `<div class="pin ${k}"><b>${k.toUpperCase()}</b></div>`, iconSize: [28, 28], iconAnchor: [14, 34] });
+    const pinIcon = k => k === 'a'
+      ? L.divIcon({ className: '', html: `<div class="mk mk-start" title="Start">${SVG.person}</div>`, iconSize: [32, 32], iconAnchor: [16, 16] })
+      : L.divIcon({ className: '', html: `<div class="mk mk-dest" title="Destination">${SVG.pin}</div>`, iconSize: [38, 42], iconAnchor: [19, 39] });
     const pins = { a: L.marker([0, 0], { icon: pinIcon('a'), interactive: false, keyboard: false }), b: L.marker([0, 0], { icon: pinIcon('b'), interactive: false, keyboard: false }) };
 
     function restyle() {
@@ -2124,28 +2449,98 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       rl.shortest.setLatLngs(onNow && !r.sameRoute ? pathLatLngs(r.shortest) : []);
       rl.comfort.setStyle({ color: onNow ? tk().accent : tk().shortest });
     }
+    // ---------- start and destination: type-ahead search over named places and streets, or a tap on the map
+    const places = D.graph.places || [];
+    const index = CA.nav.buildIndex(G, places);
+    const areaName = meta ? meta.name : (D.graph.meta.area || 'this area');
+    const POPULAR = ['University', 'Bus stop', 'Hospital'].flatMap(k => index.filter(e => e.kind === k).slice(0, k === 'University' ? 4 : 2));
+    const label = { A: '', B: '' }, pt = { A: null, B: null };   // pt: the chosen place itself, which may sit off the street
+    const inputOf = w => $(w === 'A' ? 'q-from' : 'q-to');
+    function nearLabel(n) {
+      let name = '';
+      for (let k = G.off[n]; k < G.off[n + 1] && !name; k++) name = G.edgeName(G.adj[k]);
+      return name ? 'Near ' + name : 'Point on the map';
+    }
+    function syncInputs() {
+      for (const w of ['A', 'B']) {
+        const input = inputOf(w);
+        if (document.activeElement !== input) input.value = label[w];
+        document.querySelector(`[data-clear="${w}"]`).hidden = !input.value;
+      }
+    }
+    function fitRoute() {
+      if (S.result) map.fitBounds(L.latLngBounds(pathLatLngs(S.result.shortest).concat(pathLatLngs(S.result.comfort))), { paddingTopLeft: [30, 56], paddingBottomRight: [30, 86], maxZoom: 17 });
+    }
+    function setPoint(w, n, text, where) {
+      S[w] = n; label[w] = n == null ? '' : (text || nearLabel(n)); pt[w] = n == null ? null : (where || G.nodes[n]);
+      syncInputs(); computeRoute();
+      if (S.result) fitRoute(); else if (n != null) map.panTo(G.nodes[n]);
+    }
+    const sug = $('suggest'); let sugFor = null, sugItems = [], sugActive = -1;
+    const kindIcon = e => e.mine ? SVG.locate : e.kind === 'Street' ? SVG.road : e.kind === 'Bus stop' ? SVG.bus : SVG.place;
+    function openSuggest(w) {
+      sugFor = w;
+      // a box that still shows its current choice ("BRAC University", "Near …") suggests from scratch; typing replaces it
+      const input = inputOf(w), q = input.value.trim() === label[w] ? '' : input.value.trim();
+      const hits = q ? CA.nav.search(index, q, 8) : POPULAR;
+      sugItems = [];
+      if (w === 'A' && (!q || 'your location'.startsWith(q.toLowerCase()))) sugItems.push({ mine: true, name: 'Your location', kind: 'Uses your phone’s location, which stays on your phone' });
+      sugItems.push(...hits);
+      sugActive = -1;
+      let html = sugItems.map((e, i) => `<li role="option" id="sg-${i}" aria-selected="false" data-i="${i}"${e.mine ? ' class="mine"' : ''}><span class="sg-ico">${kindIcon(e)}</span><span class="sg-name">${esc(e.name)}<span class="sg-kind">${esc(e.kind)}</span></span></li>`);
+      if (!q && hits.length) html.splice(sugItems.length - hits.length, 0, `<li class="sg-head" role="presentation">Popular in ${esc(areaName)}</li>`);
+      if (q && !hits.length) html.push(`<li class="sg-empty" role="presentation">Nothing called “${esc(q)}” in ${esc(areaName)}. Try another spelling, or tap the map.</li>`);
+      sug.innerHTML = html.join('');
+      sug.hidden = false; input.setAttribute('aria-expanded', 'true'); input.removeAttribute('aria-activedescendant');
+    }
+    function closeSuggest() {
+      sug.hidden = true; sugFor = null;
+      for (const w of ['A', 'B']) { inputOf(w).setAttribute('aria-expanded', 'false'); inputOf(w).removeAttribute('aria-activedescendant'); }
+    }
+    function setSearch(onoff) {
+      const was = !!appEl.dataset.search;
+      if (onoff && isPhone()) appEl.dataset.search = 'on'; else delete appEl.dataset.search;
+      if (was !== !!appEl.dataset.search) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    }
+    function moveActive(d) {
+      if (!sugItems.length || !sugFor) return;
+      sugActive = (sugActive + d + sugItems.length) % sugItems.length;
+      for (const li of sug.querySelectorAll('li[data-i]')) li.setAttribute('aria-selected', String(+li.dataset.i === sugActive));
+      const li = $('sg-' + sugActive); if (li) li.scrollIntoView({ block: 'nearest' });
+      inputOf(sugFor).setAttribute('aria-activedescendant', 'sg-' + sugActive);
+    }
+    function leaveSearch() { closeSuggest(); setSearch(false); for (const w of ['A', 'B']) inputOf(w).blur(); syncInputs(); }
+    function choose(i) {
+      const e = sugItems[i], w = sugFor;
+      if (!e || !w) return;
+      leaveSearch();
+      if (e.mine) { useMyLocation(w); return; }
+      setPoint(w, G.nearestNode(e.lat, e.lon), e.name, [e.lat, e.lon]);
+      if (w === 'A' && S.B == null) inputOf('B').focus();          // next question: where to?
+    }
+    async function useMyLocation(w) {
+      if (!await askLocation()) return;
+      if (!alive()) return;
+      if (!('geolocation' in navigator)) { toast('This browser can’t share your location. Search a place or tap the map instead.'); return; }
+      toast('Finding your location…', 20000);
+      navigator.geolocation.getCurrentPosition(pos => {
+        if (!alive()) return;
+        const { latitude: lat, longitude: lon } = pos.coords, hit = G.nearestEdge(lat, lon);
+        if (!hit || hit.distance > 300) { toast(`You seem to be outside ${areaName}, the area this map covers. Search a place or tap the map to choose a start.`, 7000); return; }
+        toast('Found you.', 1800);
+        setPoint(w, G.nearestNode(lat, lon), 'Your location', [lat, lon]);
+        if (w === 'A' && S.B == null) inputOf('B').focus();
+      }, err => { if (alive()) toast(err.code === 1 ? LOC_BLOCKED : 'Couldn’t find your location. Try again, or search a place instead.', 8000); },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
+    }
     const uncomfortableOn = edges => edges.filter(e => S.disc[e] >= 0.35);
 
-    // ---------- route panel
-    const places = D.graph.places || [];
-    function fillSelects() {
-      for (const [id, first] of [['sel-from', 'Start: tap the map'], ['sel-to', 'Destination: tap the map']]) {
-        $(id).innerHTML = `<option value="-1">${first}</option>` +
-          places.map((p, i) => `<option value="${i}">${esc(p[0])} (${esc(p[1])})</option>`).join('');
-      }
-    }
-    function syncSelects() {
-      for (const [id, n] of [['sel-from', S.A], ['sel-to', S.B]]) {
-        const i = n == null ? -1 : places.findIndex(p => G.nearestNode(p[2], p[3]) === n);
-        $(id).value = String(i);
-        $(id).options[0].textContent = n != null ? 'Point on the map' : id === 'sel-from' ? 'Choose a start, or tap the map' : 'Choose a destination, or tap the map';
-      }
-    }
     function renderRoute() {
       const status = $('route-status'), cards = $('route-cards'), gain = $('route-gain'), why = $('route-why');
       const r = S.result;
       const presetName = S.preset === 'custom' ? 'your own mix' : C.PRESETS[S.preset].label.toLowerCase();
       const blank = () => { cards.innerHTML = gain.innerHTML = why.innerHTML = ''; };
+      $('btn-start').hidden = $('start-note').hidden = !r;
       $('btn-clear').hidden = S.A == null && S.B == null;
       if (S.A == null) { status.textContent = 'Where are you starting from?'; blank(); return; }
       if (S.B == null) { status.textContent = 'Where are you going?'; blank(); return; }
@@ -2315,7 +2710,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     }
 
     // ---------- tabs
-    const TABS = { route: 'Tap the map to set a start, then a destination', report: 'Tap a street to report it', prefs: 'Routes update as you change your priorities', about: PILOT ? 'How reports become the shared map' : 'Try the defence test, then check the street on the map' };
+    const TABS = { route: 'Search a place, or tap the map to set a start', report: 'Tap a street to report it', prefs: 'Routes update as you change your priorities', about: PILOT ? 'How reports become the shared map' : 'Try the defence test, then check the street on the map' };
     function setTab(t) {
       S.tab = t;
       setSheet(true);
@@ -2331,6 +2726,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
 
     // ---------- events (all bound to this area; destroy() unbinds them)
     map.on('click', ev => {
+      if (nav.on) return;
       const { lat, lng } = ev.latlng;
       if (S.tab === 'report' || S.tab === 'about') {
         const hit = G.nearestEdge(lat, lng);
@@ -2339,15 +2735,136 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       }
       const n = G.nearestNode(lat, lng);
       if (n == null) return;
-      if (S.A == null || S.B != null) { S.A = n; S.B = null; } else S.B = n;
-      syncSelects(); computeRoute();
+      if (S.A == null || S.B != null) { S.A = n; S.B = null; label.A = nearLabel(n); label.B = ''; pt.A = G.nodes[n]; pt.B = null; } else { S.B = n; label.B = nearLabel(n); pt.B = G.nodes[n]; }
+      syncInputs(); computeRoute();
     });
     for (const k of ['route', 'report', 'prefs', 'about']) on($('tab-' + k), 'click', () => setTab(k));
-    on($('sel-from'), 'change', ev => { const i = +ev.target.value; if (i >= 0) { S.A = G.nearestNode(places[i][2], places[i][3]); computeRoute(); } });
-    on($('sel-to'), 'change', ev => { const i = +ev.target.value; if (i >= 0) { S.B = G.nearestNode(places[i][2], places[i][3]); computeRoute(); } });
-    on($('btn-swap'), 'click', () => { [S.A, S.B] = [S.B, S.A]; syncSelects(); computeRoute(); });
+    for (const w of ['A', 'B']) {
+      const input = inputOf(w);
+      on(input, 'focus', () => { setSearch(true); input.select(); openSuggest(w); });
+      on(input, 'input', () => { document.querySelector(`[data-clear="${w}"]`).hidden = !input.value; openSuggest(w); });
+      on(input, 'keydown', ev => {
+        if (ev.key === 'ArrowDown') { ev.preventDefault(); if (sug.hidden) openSuggest(w); moveActive(1); }
+        else if (ev.key === 'ArrowUp') { ev.preventDefault(); moveActive(-1); }
+        else if (ev.key === 'Enter') { ev.preventDefault(); if (!sug.hidden && sugItems.length) choose(sugActive >= 0 ? sugActive : 0); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); leaveSearch(); }
+      });
+      // On a laptop, leaving the box closes the list; on a phone the full-screen search stays until a choice or Back
+      on(input, 'blur', () => setTimeout(() => {
+        if (!alive() || appEl.dataset.search || document.activeElement === inputOf('A') || document.activeElement === inputOf('B')) return;
+        closeSuggest(); syncInputs();
+      }, 120));
+    }
+    on(sug, 'mousedown', ev => ev.preventDefault());                // keep the box focused while clicking a suggestion
+    on(sug, 'click', ev => { const li = ev.target.closest('li[data-i]'); if (li) choose(+li.dataset.i); });
+    on($('btn-search-back'), 'click', leaveSearch);
+    on($('places'), 'click', ev => {
+      const b = ev.target.closest('[data-clear]'); if (!b) return;
+      const w = b.dataset.clear;
+      if (S[w] != null) setPoint(w, null); else inputOf(w).value = '';
+      b.hidden = true; inputOf(w).focus();
+    });
+    on($('btn-swap'), 'click', () => { [S.A, S.B] = [S.B, S.A]; [label.A, label.B] = [label.B, label.A]; [pt.A, pt.B] = [pt.B, pt.A]; syncInputs(); computeRoute(); });
     on($('route-gain'), 'click', ev => { const b = ev.target.closest('[data-go]'); if (b) setTab(b.dataset.go); });
-    on($('btn-clear'), 'click', () => { S.A = S.B = null; syncSelects(); computeRoute(); });
+    on($('btn-clear'), 'click', () => { S.A = S.B = null; label.A = label.B = ''; pt.A = pt.B = null; syncInputs(); computeRoute(); });
+    // ---------- walking the route (Start). The phone's position is shown on the map and used for the next turn;
+    // it never leaves the phone and is not part of any report.
+    const nav = { on: false, watch: null, lock: null, follow: true, dir: null, fix: null, offN: 0, arrived: false };
+    const me = {
+      dot: L.marker([0, 0], { icon: L.divIcon({ className: '', html: '<div class="mk-me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), interactive: false, keyboard: false, zIndexOffset: 1000 }),
+      acc: L.circle([0, 0], { radius: 10, color: '#1a73e8', weight: 1, opacity: 0.45, fillColor: '#1a73e8', fillOpacity: 0.12, interactive: false }),
+    };
+    const mainPath = () => S.result ? (comfortOn() ? S.result.comfort : S.result.shortest) : null;
+    function navAlert(text, reroute = false) { $('nav-alert').hidden = !text; $('nav-alert-text').textContent = text || ''; $('btn-reroute').hidden = !reroute; }
+    function renderNav(loc) {
+      const d = nav.dir;
+      if (nav.arrived) {
+        $('nav-icon').innerHTML = TURN.arrive; $('nav-step').textContent = 'You have arrived';
+        $('nav-dist').textContent = label.B; $('nav-left').textContent = ''; $('btn-end').textContent = 'Done';
+        return;
+      }
+      $('btn-end').textContent = 'End';
+      const along = loc ? loc.along : 0, step = loc ? CA.nav.nextStep(d, along) : d.steps[0], first = d.steps[0];
+      const lower = t => t.charAt(0).toLowerCase() + t.slice(1);
+      if (loc && along < 20 && first.type === 'start' && step !== first) {
+        // just setting off: which way to head, then the first turn
+        $('nav-icon').innerHTML = TURN.start; $('nav-step').textContent = first.text;
+        $('nav-dist').textContent = step.type === 'arrive' ? `${fmtDist(Math.max(0, step.at - along))} to go` : `Then ${lower(step.text)} in ${fmtDist(Math.max(0, step.at - along))}`;
+      } else {
+        $('nav-icon').innerHTML = TURN[step.type] || TURN.straight;
+        $('nav-step').textContent = step.text;
+        $('nav-dist').textContent = loc ? (step.type === 'arrive' ? `${fmtDist(Math.max(0, step.at - along))} to go` : `In ${fmtDist(Math.max(0, step.at - along))}`) : 'Finding your location…';
+      }
+      $('nav-left').textContent = `${fmtTime(Math.max(0, d.total - along))} left, ${fmtDist(Math.max(0, d.total - along))}`;
+    }
+    function stopWatching() {
+      if (nav.watch != null && navigator.geolocation) navigator.geolocation.clearWatch(nav.watch);
+      if (nav.lock) nav.lock.release().catch(() => {});
+      nav.watch = null; nav.lock = null;
+    }
+    function startNav() {
+      const p = mainPath(); if (!p) return;
+      Object.assign(nav, { on: true, follow: true, fix: null, offN: 0, arrived: false, dir: CA.nav.directions(G, p) });
+      appEl.dataset.nav = 'on'; leaveSearch();
+      $('panel-route').hidden = true; $('panel-nav').hidden = false; setSheet(true);
+      navAlert(''); renderNav(null);
+      $('maphint').firstElementChild.textContent = 'Follow the green line';
+      map.fitBounds(L.latLngBounds(nav.dir.pts), { paddingTopLeft: [30, 56], paddingBottomRight: [30, 86], maxZoom: 17 });
+      if (!('geolocation' in navigator)) { navAlert('This browser can’t share your location. You can still follow the green line on the map.'); return; }
+      nav.watch = navigator.geolocation.watchPosition(onFix, onGeoError, { enableHighAccuracy: true, maximumAge: 3000, timeout: 30000 });
+      if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (nav.on) nav.lock = l; else l.release().catch(() => {}); }).catch(() => {});
+    }
+    function endNav() {
+      stopWatching();
+      nav.on = false; nav.fix = null;
+      me.dot.remove(); me.acc.remove(); delete appEl.dataset.nav;
+      $('panel-nav').hidden = true; $('btn-recenter').hidden = true;
+      setTab(S.tab);
+      fitRoute();
+    }
+    function onFix(pos) {
+      if (!alive() || !nav.on) return;
+      const { latitude: lat, longitude: lon, accuracy } = pos.coords, ll = [lat, lon];
+      nav.fix = { lat, lon, accuracy };
+      me.dot.setLatLng(ll).addTo(map); me.acc.setLatLng(ll).setRadius(Math.min(accuracy || 0, 200)).addTo(map);
+      const hit = G.nearestEdge(lat, lon);
+      if (!hit || hit.distance > 300) {
+        navAlert(`You seem to be outside ${areaName}, the area this map covers. The directions start once you reach the route.`);
+        renderNav(null); if (nav.follow) map.setView(ll, Math.max(map.getZoom(), 15));
+        return;
+      }
+      const loc = CA.nav.locate(nav.dir, lat, lon);
+      const atEnd = CA.nav.distance(ll, G.nodes[S.B]) < 30 || (pt.B && CA.nav.distance(ll, pt.B) < 60) || (nav.dir.total - loc.along < 30 && loc.off < 40);
+      if (!nav.arrived && atEnd) {
+        nav.arrived = true; navAlert(''); renderNav(loc); stopWatching();
+        return;
+      }
+      nav.offN = loc.off > 40 && (accuracy || 0) <= 60 ? nav.offN + 1 : 0;
+      navAlert(nav.offN >= 2 ? 'You are off the route.' : '', nav.offN >= 2);
+      renderNav(loc);
+      if (nav.follow) map.setView(ll, Math.max(map.getZoom(), 17), { animate: true });
+    }
+    function onGeoError(err) {
+      if (!alive() || !nav.on) return;
+      if (err.code === 1) { stopWatching(); navAlert(LOC_BLOCKED + ' You can still follow the green line on the map.'); $('nav-dist').textContent = ''; }
+      else navAlert('Still looking for your location…');
+    }
+    on($('btn-start'), 'click', async () => {
+      if (await askLocation()) { if (alive()) startNav(); }
+      else toast('No problem: follow the green line on the map. Start needs your location only to show where you are.', 6000);
+    });
+    on($('btn-end'), 'click', endNav);
+    on($('btn-reroute'), 'click', () => {
+      if (!nav.fix) return;
+      const n = G.nearestNode(nav.fix.lat, nav.fix.lon); if (n == null || n === S.B) return;
+      S.A = n; label.A = 'Your location'; pt.A = [nav.fix.lat, nav.fix.lon]; syncInputs(); computeRoute();
+      const p = mainPath(); if (!p) return;
+      nav.dir = CA.nav.directions(G, p); nav.offN = 0; navAlert('');
+      renderNav(CA.nav.locate(nav.dir, nav.fix.lat, nav.fix.lon));
+    });
+    on($('btn-recenter'), 'click', () => { nav.follow = true; $('btn-recenter').hidden = true; if (nav.fix) map.setView([nav.fix.lat, nav.fix.lon], Math.max(map.getZoom(), 17)); });
+    map.on('dragstart', () => { if (nav.on) { nav.follow = false; $('btn-recenter').hidden = false; } });
+
     on($('factor-chips'), 'click', ev => {
       const b = ev.target.closest('.chip'); if (!b) return;
       const f = b.dataset.f;
@@ -2381,7 +2898,7 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     on($('btn-attack-reset'), 'click', undoAttack);
 
     // ---------- start in a realistic working state: a demo route already computed
-    fillSelects(); renderPresets(); renderSliders(); renderChips(); renderTime(); renderTokens(); setTab('route');
+    renderPresets(); renderSliders(); renderChips(); renderTime(); renderTokens(); setTab('route');
     $('cap').value = S.cap; $('cap-out').textContent = S.cap + '%';
     $('when-always').setAttribute('aria-pressed', String(S.when === 'always')); $('when-night').setAttribute('aria-pressed', String(S.when === 'night'));
     $('attack-result').hidden = true; $('btn-attack-reset').hidden = true;
@@ -2423,16 +2940,20 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     }
     if (PILOT) renderDataNote(); else $('data-note').textContent = `Demo data for ${meta ? meta.name : D.graph.meta.area}: ${simReports.length.toLocaleString()} reports simulated from map features (not real reports) on ${G.nEdges.toLocaleString()} street segments, published as ${WEEKS} weekly updates with privacy noise (ε = ${P.epsilonPerReport()} per report).${share} Map data © OpenStreetMap contributors (ODbL). Presets and limits come from a survey of 702 people in Dhaka (Aug–Sep 2026).`;
     const dflt = D.defaults || {};
-    S.A = dflt.A ?? null; S.B = dflt.B ?? null;
-    restyle(); refreshScores(); syncSelects(); computeRoute(); renderStreet(); renderPending();
+    S.A = PILOT ? null : dflt.A ?? null; S.B = PILOT ? null : dflt.B ?? null;
+    label.A = S.A == null ? '' : nearLabel(S.A); label.B = S.B == null ? '' : nearLabel(S.B);
+    pt.A = S.A == null ? null : G.nodes[S.A]; pt.B = S.B == null ? null : G.nodes[S.B];
+    restyle(); refreshScores(); syncInputs(); computeRoute(); renderStreet(); renderPending();
     map.invalidateSize({ pan: false });   // the panel has filled in since the map was made, so re-measure first
-    if (S.result) map.fitBounds(L.latLngBounds(pathLatLngs(S.result.shortest).concat(pathLatLngs(S.result.comfort))), { paddingTopLeft: [30, 56], paddingBottomRight: [30, 86], maxZoom: 17 });
+    fitRoute();
     S.attackTarget = pickAttackTarget();
     $('attack-street').textContent = G.edgeName(S.attackTarget) || 'a ' + typeLabel(G.edgeType(S.attackTarget)) + ' on the shortest route';
     if (PILOT_READY) loadReleases();
 
     return {
       destroy() {
+        stopWatching(); delete appEl.dataset.nav; delete appEl.dataset.search;
+        $('panel-nav').hidden = true; $('btn-recenter').hidden = true; closeSuggest();
         ac.abort();
         themeWatch.disconnect();
         if (sizeWatch) sizeWatch.disconnect();
