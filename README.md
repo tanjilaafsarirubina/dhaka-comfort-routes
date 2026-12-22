@@ -12,13 +12,13 @@ A prototype walking router for Dhaka. It steers pedestrians around streets that 
 - **Report:** tap a street, tag what felt wrong (for example poor lighting, staring or men idling at corners) and send an anonymous report. Each phone gets ten report tokens a day.
 - **Priorities:** choose one of two presets drawn from our survey of 702 Dhaka pedestrians, or set your own weights, the detour limit (15% by default) and whether comfort routing applies always or only after dark.
 - **How it works:** the privacy design in plain language, with a live test of what one phone, or five phones, can do to the map.
-- **Areas:** Badda, Dhanmondi, Gulshan–Banani, Mirpur and Mohammadpur. Switch areas from the header.
+- **Map:** central Dhaka, from Uttara to Old Dhaka: today's city corporation area without the outer areas that joined the city in 2016, but with Badda, Bashundhara and all of Uttara Model Town. The edges are approximate. Building outlines are left out so the page stays light on phones.
 
 ## Pilot (from December 2026)
 
 **Pilot page: https://tanjilaafsarirubina.github.io/dhaka-comfort-routes/pilot/**
 
-The pilot runs around BRAC University in Badda, for volunteers who have an invite code from the research team. Reports sent from the pilot page are real: they go to the team's pilot server, which stores only the street, what was ticked and the time rounded down to 15 minutes. Every Monday it publishes the map with privacy noise and deletes the raw reports. Anyone can look at the published map; only volunteers with a code can send reports.
+The pilot runs around BRAC University in Badda, for volunteers who have an invite code from the research team. Reports sent from the pilot page are real: they go to the team's pilot server, which stores only the street, what was ticked and the time rounded down to 15 minutes. Every Saturday it publishes the map with privacy noise and deletes the raw reports. Anyone can look at the published map; only volunteers with a code can send reports.
 
 ## Demo data
 
@@ -39,7 +39,7 @@ Supervisor: Marshia Nujhat. Co-supervisor: Dr. Farida Chowdhury.
 
 ## Credits and licences
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License (ODbL 1.0). The area files in `areas/` and the map built into `index.html` are derived from it and are shared under the same licence. The map is drawn with [Leaflet](https://leafletjs.com/) (BSD-2-Clause).
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License (ODbL 1.0). The maps built into `index.html` and `pilot/index.html` are derived from it and are shared under the same licence. The map is drawn with [Leaflet](https://leafletjs.com/) (BSD-2-Clause).
 
 ## Copyright
 © 2026 Sandip Kumar Paul and Tanjila Afsari Rubina. All rights reserved. The app's code and text may not be reused without our permission. Leaflet and the OpenStreetMap-derived map data keep their own licences.
