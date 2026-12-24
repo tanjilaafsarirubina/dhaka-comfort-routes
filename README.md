@@ -12,7 +12,7 @@ A prototype walking router for Dhaka. It steers pedestrians around streets that 
 - **Report:** tap a street, tag what felt wrong (for example poor lighting, staring or men idling at corners) and send an anonymous report. Each phone gets ten report tokens a day.
 - **Priorities:** choose one of two presets drawn from our survey of 702 Dhaka pedestrians, or set your own weights, the detour limit (15% by default) and whether comfort routing applies always or only after dark.
 - **How it works:** the privacy design in plain language, with a live test of what one phone, or five phones, can do to the map.
-- **Map:** central Dhaka, from Uttara to Old Dhaka: today's city corporation area without the outer areas that joined the city in 2016, but with Badda, Bashundhara and all of Uttara Model Town. The edges are approximate. Building outlines are left out so the page stays light on phones.
+- **Map:** central Dhaka, from Uttara to Old Dhaka: today's city corporation area without the outer areas that joined the city in 2016, but with Badda, Bashundhara and all of Uttara Model Town. The edges are approximate. Building outlines are left out so the page stays light on phones. A report covers a piece of street of at most 100 m.
 
 ## Pilot (from December 2026)
 
