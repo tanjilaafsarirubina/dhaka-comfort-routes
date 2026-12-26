@@ -1,6 +1,6 @@
 # Dhaka Comfort Routes
 
-**Live demo: https://tanjilaafsarirubina.github.io/dhaka-comfort-routes/** (works best on a phone)
+**Live demo: https://tanjilaafsarirubina.github.io/dhaka-comfort-routes/** (works on phones and computers)
 
 A prototype walking router for Dhaka. It steers pedestrians around streets that other people reported as uncomfortable, and it keeps the people who report anonymous. It is part of our undergraduate thesis at BRAC University, *A Privacy-Preserving Crowdsensing Framework for Subjective Urban Safety and Navigation in Bangladesh*. This phase focuses on Dhaka.
 
@@ -8,7 +8,7 @@ A prototype walking router for Dhaka. It steers pedestrians around streets that 
 
 ## What you can try
 
-- **Route:** pick a start and a destination. The app shows the comfort-aware route (solid) beside the shortest route (dotted), with walking times and the flagged streets it avoids.
+- **Route:** pick a start and a destination. The app shows the comfort-aware route (solid) beside the shortest route (dotted), with walking times and the flagged streets it avoids. Routes stay off flyovers, U-loops and expressways, and cross big roads at junctions (small ones too), zebra crossings or foot over bridges. For a large place such as a campus, the walk starts or ends at the best street point near it.
 - **Report:** tap a street, tag what felt wrong (for example poor lighting, staring or men idling at corners) and send an anonymous report. Each phone gets ten report tokens a day.
 - **Priorities:** choose one of two presets drawn from our survey of 702 Dhaka pedestrians, or set your own weights, the detour limit (15% by default) and whether comfort routing applies always or only after dark.
 - **How it works:** the privacy design in plain language, with a live test of what one phone, or five phones, can do to the map.
@@ -31,6 +31,7 @@ In the demo (the main link above) the token issuer and the report server run ins
 - **Anonymous but limited reports.** Tokens are signed with RSA blind signatures, at most ten per phone per day. The server can check a token but cannot tell which phone it came from.
 - **A private map.** Once a week the server publishes noisy statistics for every street (differential privacy, ε = 3 per report) and deletes the raw reports. Reports on one street within the same half-hour count once.
 - **Comfort-aware routing.** A penalty search over Dijkstra's algorithm avoids reported discomfort but never goes beyond the detour limit.
+- **Walking rules.** Car-only roads are left out of routes. Where a divided road meets a street or path, a crossing to the other side is added; it counts a little extra for the wait in traffic (less at a mapped zebra crossing or signals), and foot over bridges are joined to the streets at both ends. These links are for routes only: reports still cover the same street pieces.
 
 ## Team
 
