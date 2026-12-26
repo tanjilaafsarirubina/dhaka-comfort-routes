@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Phone test · Dhaka Comfort Routes</title>
+<style>
+  :root { color-scheme: light; --ink: #1d2b24; --muted: #55635b; --line: #d6ddd8; --bg: #f4f7f5; --accent: #0b6e4f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.35rem; margin: 4px 0 6px; }
+  p { margin: 0 0 10px; color: var(--muted); }
+  #status { font-weight: 600; color: var(--ink); margin: 12px 0; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { width: 52%; font-weight: 500; color: var(--muted); }
+  tr:last-child th, tr:last-child td { border-bottom: 0; }
+  .buttons { display: flex; gap: 10px; margin: 0 0 12px; flex-wrap: wrap; }
+  table { margin-bottom: 16px; }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+  button.plain { background: #fff; color: var(--accent); }
+  button:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+  iframe { width: 100%; height: 62vh; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  iframe.full { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; z-index: 5; }
+  #banner { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 6; background: #1d2b24; color: #fff;
+    padding: 8px 14px; border-radius: 999px; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(0,0,0,.25); white-space: nowrap; }
+  #banner[hidden] { display: none; }
+  .note { font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Phone test</h1>
+  <p>This page opens the pilot map below, measures how fast it runs on this phone, and shows the numbers here. It sends no reports. Please don't type an invite code into the map.</p>
+  <p id="status" role="status" aria-live="polite">Opening the map…</p>
+  <div class="buttons" id="buttons" hidden>
+    <button type="button" id="copy">Copy results</button>
+    <button type="button" class="plain" id="again">Run again</button>
+  </div>
+  <table id="results" hidden><tbody></tbody></table>
+  <iframe id="app" class="full" src="../pilot/" title="The pilot map, being measured"></iframe>
+  <div id="banner">Phone test: opening the map…</div>
+  <p class="note">The map's welcome pop-up can stay open: the test runs anyway.</p>
+</main>
+<script>
+/* Dhaka Comfort Routes: phone test. Measures the pilot page on this phone and returns rows of [label, value].
+ * It only reads: the browser's own record of the visit, the app's own route and token code (with a throwaway key made
+ * here), and five status checks to the pilot server. It sends no reports and needs no invite code.
+ * win: the window the pilot page runs in (this window in the console, or the test page's frame). */
+async function DCRPhoneTest(win) {
+  const CA = win.CA, D = win.CA_DATA, P = win.DCR_PILOT, perf = win.performance, rows = [];
+  const add = (k, v) => rows.push([k, v]), ms = x => Math.round(x * 10) / 10;
+  // the phone
+  const n = navigator, c = n.connection || {};
+  let model = '', android = '', chrome = '';
+  try {
+    if (n.userAgentData && n.userAgentData.getHighEntropyValues) {
+      const h = await n.userAgentData.getHighEntropyValues(['platformVersion', 'model', 'fullVersionList']);
+      model = h.model || ''; android = h.platformVersion || '';
+      const b = (h.fullVersionList || []).find(x => /Google Chrome|Chromium/.test(x.brand));
+      chrome = b ? b.version : '';
+    }
+  } catch (e) { /* not shared */ }
+  if (!chrome) { const m = n.userAgent.match(/Chrome\/([\d.]+)/); chrome = m ? m[1] : n.userAgent; }
+  add('Phone model', model || '(not shared)');
+  add('Android version', android || '(not shared)');
+  add('Chrome version', chrome);
+  add('RAM, GB (rounded)', n.deviceMemory || '?');
+  add('CPU cores', n.hardwareConcurrency || '?');
+  add('Screen', `${screen.width} × ${screen.height}, ${devicePixelRatio}× pixels`);
+  add('Network', [c.type, c.effectiveType, c.downlink ? c.downlink + ' Mbps' : '', c.rtt != null ? c.rtt + ' ms' : ''].filter(Boolean).join(', ') || 'unknown');
+  // this visit: how long the page took, and how much data it used
+  const nav = perf.getEntriesByType('navigation')[0];
+  const res = perf.getEntriesByType('resource');
+  const bytes = nav.transferSize + res.reduce((s, e) => s + (e.transferSize || 0), 0);
+  add('Opened from', nav.transferSize < 2048 ? 'the phone\'s cache' : 'the internet');
+  add('Page ready, s', (nav.domContentLoadedEventEnd / 1000).toFixed(1));
+  add('Page fully loaded, s', (nav.loadEventEnd / 1000).toFixed(1));
+  add('Data this visit, KB', Math.round(bytes / 1024));
+  // routes: 100 trips of 0.8-2.5 km between street points, with 200 street pieces marked uncomfortable
+  const G = new CA.Graph(D.graph).buildIndex(), rnd = CA.privacy.prng(4242);
+  const nR = G.nReport || G.nEdges, base = new Float32Array(nR);
+  for (let i = 0; i < 200; i++) base[Math.floor(rnd() * nR)] = 0.6;
+  const disc = G.expand ? G.expand(base) : base;
+  const onStreet = [];
+  for (let x = 0; x < G.nNodes; x++) for (let k = G.off[x]; k < G.off[x + 1]; k++) if (!G.canReport || G.canReport(G.adj[k])) { onStreet.push(x); break; }
+  const km = (a, b) => { const q = Math.PI / 180, h = Math.sin((b[0] - a[0]) * q / 2) ** 2 + Math.cos(a[0] * q) * Math.cos(b[0] * q) * Math.sin((b[1] - a[1]) * q / 2) ** 2; return 12742.0176 * Math.asin(Math.sqrt(h)); };
+  const t = [];
+  while (t.length < 100) {
+    const s = onStreet[Math.floor(rnd() * onStreet.length)], e = onStreet[Math.floor(rnd() * onStreet.length)], d = km(G.nodes[s], G.nodes[e]);
+    if (d < 0.8 || d > 2.5) continue;
+    const a = perf.now(); CA.routing.comfortAware(G, s, e, disc, { cap: 0.15 }); t.push(perf.now() - a);
+  }
+  t.sort((x, y) => x - y);
+  add('Route, median ms', ms(t[50])); add('Route, 90th percentile ms', ms(t[90])); add('Route, slowest ms', ms(t[99]));
+  // one real walk, as the app does it: BRAC University's gate to East West University's entrance
+  const place = name => (D.graph.places || []).find(p => p[0] === name);
+  const pa = place('BRAC University'), pb = place('East West University');
+  if (pa && pb) {
+    const ends = p => (p[4] && p[4].length ? p[4] : G.nearestNode(p[2], p[3]));
+    const a = perf.now(), r = CA.routing.comfortAware(G, ends(pa), ends(pb), new Float32Array(G.nEdges), { cap: 0.15 }), took = perf.now() - a;
+    const w = r && r.shortest, gate = (p, x) => Array.isArray(p[4]) && p[4].some(q => q[0] === x);
+    add('BRAC University → East West University', w ? `${Math.round(w.length)} m, ${w.crossings} road crossing${w.crossings === 1 ? '' : 's'}, ` +
+      `${gate(pa, w.nodes[0]) && gate(pb, w.nodes[w.nodes.length - 1]) ? 'gate to gate' : 'NOT gate to gate'} (${ms(took)} ms)` : 'no route found');
+  }
+  // anonymous tokens: the phone's own work, with a throwaway key made here (nothing is sent)
+  const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const j = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  const hex = s => Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), ch => ch.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+  const key = { n: hex(j.n), e: hex(j.e), d: hex(j.d), p: hex(j.p), q: hex(j.q) };
+  const issuer = new CA.tokens.Issuer(key), wallet = new CA.tokens.Wallet({ n: key.n, e: key.e });
+  let a = perf.now(); const blinded = await wallet.prepare(10); const prep = perf.now() - a;
+  const signed = issuer.signBlinded('phone-test', blinded);
+  a = perf.now(); const good = wallet.finalize(signed); const fin = perf.now() - a;
+  add('Prepare 10 tokens, ms', ms(prep)); add('Unblind and check 10 tokens, ms', ms(fin)); add('Tokens that check out (of 10)', good);
+  // round trip to the pilot server (only reads its status)
+  try {
+    const rt = [];
+    for (let i = 0; i < 5; i++) { a = perf.now(); const x = await fetch(P.server + '/health', { cache: 'no-store' }); await x.text(); rt.push(perf.now() - a); }
+    rt.sort((x, y) => x - y);
+    add('Server round trip, median ms', Math.round(rt[2]));
+    add('Getting 10 tokens, about ms', Math.round(prep + fin + 10 * rt[2]));
+  } catch (e) { add('Server round trip', 'not reachable'); }
+  return rows;
+}
+
+(() => {
+  const status = document.getElementById('status'), frame = document.getElementById('app');
+  const table = document.getElementById('results'), body = table.querySelector('tbody');
+  let text = '';
+  const small = () => { frame.classList.remove('full'); document.getElementById('banner').hidden = true; };
+  const show = rows => {
+    body.textContent = '';
+    for (const [k, v] of rows) {
+      const tr = document.createElement('tr'), th = document.createElement('th'), td = document.createElement('td');
+      th.scope = 'row'; th.textContent = k; td.textContent = String(v); tr.append(th, td); body.append(tr);
+    }
+    text = rows.map(([k, v]) => k + ': ' + v).join('\n');
+    table.hidden = false; document.getElementById('buttons').hidden = false;
+  };
+  const ready = win => win && win.CA && win.CA_DATA && win.DCR_PILOT && win.performance.getEntriesByType('navigation')[0];
+  frame.addEventListener('load', () => {
+    const t0 = Date.now();
+    const wait = () => {
+      const win = frame.contentWindow;
+      if (!ready(win) || win.performance.getEntriesByType('navigation')[0].loadEventEnd === 0) {
+        if (Date.now() - t0 > 60000) { small(); status.textContent = 'The map did not open within a minute. Check the connection and tap Run again.'; document.getElementById('buttons').hidden = false; return; }
+        return setTimeout(wait, 250);
+      }
+      status.textContent = 'Measuring… this takes about 10–40 seconds.';
+      document.getElementById('banner').textContent = 'Phone test: measuring, please wait…';
+      setTimeout(() => DCRPhoneTest(win).then(rows => {
+        rows.unshift(['Tested at', new Date().toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' }) + ' (Dhaka)']);
+        small();
+        show(rows); window.scrollTo(0, 0);
+        status.textContent = 'Done. Tap Copy results and paste them in the chat (or take screenshots of the table).';
+      }).catch(e => { small(); status.textContent = 'The test stopped: ' + e.message; document.getElementById('buttons').hidden = false; }), 1000);
+    };
+    wait();
+  });
+  document.getElementById('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(text); status.textContent = 'Copied. Paste it in the chat.'; }
+    catch (e) { status.textContent = 'Copying is blocked here: please take a screenshot instead.'; }
+  });
+  document.getElementById('again').addEventListener('click', () => location.reload());
+})();
+</script>
+</body>
+</html>
