@@ -141,6 +141,11 @@ async function DCRPhoneTest(win) {
     table.hidden = false; document.getElementById('buttons').hidden = false;
   };
   const ready = win => win && win.CA && win.CA_DATA && win.DCR_PILOT && win.performance.getEntriesByType('navigation')[0];
+  // "Map ready": when the map stops being busy. The map runs on the same thread as this page, so while it is busy this
+  // page's 25 ms timer fires late; the map is ready at the last late tick before 1.5 s with none. (The browser's own
+  // "page ready" moment can come before the map has finished drawing, so it is not used for this.)
+  let lastTick = performance.now(), lastBusy = 0;
+  (function tick() { const now = performance.now(); if (now - lastTick > 100) lastBusy = now; lastTick = now; setTimeout(tick, 25); })();
   frame.addEventListener('load', () => {
     const t0 = Date.now();
     const wait = () => {
@@ -149,10 +154,15 @@ async function DCRPhoneTest(win) {
         if (Date.now() - t0 > 60000) { small(); status.textContent = 'The map did not open within a minute. Check the connection and tap Run again.'; document.getElementById('buttons').hidden = false; return; }
         return setTimeout(wait, 250);
       }
+      if (performance.now() - Math.max(lastBusy, win.performance.timeOrigin - performance.timeOrigin + win.performance.getEntriesByType('navigation')[0].loadEventEnd) < 1500 && Date.now() - t0 < 60000) return setTimeout(wait, 250);
+      const start = win.performance.timeOrigin - performance.timeOrigin, nav = win.performance.getEntriesByType('navigation')[0];
+      const mapReady = (Math.max(lastBusy, start + nav.loadEventEnd) - start) / 1000;
       status.textContent = 'Measuring… this takes about 10–40 seconds.';
       document.getElementById('banner').textContent = 'Phone test: measuring, please wait…';
       setTimeout(() => DCRPhoneTest(win).then(rows => {
         rows.unshift(['Tested at', new Date().toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' }) + ' (Dhaka)']);
+        const at = rows.findIndex(r => r[0] === 'Page ready, s');
+        rows.splice(at, 2, ['Map ready, s', mapReady.toFixed(1)]);       // instead of the browser's page-ready moments
         small();
         show(rows); window.scrollTo(0, 0);
         status.textContent = 'Done. Tap Copy results and paste them in the chat (or take screenshots of the table).';

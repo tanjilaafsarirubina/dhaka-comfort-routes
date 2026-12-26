@@ -2649,7 +2649,70 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
     const LY = D.graph.layers || {};
     const multi = key => (LY[key] || []).map(ring => [ring]);
     const base = {};
-    for (const k of ['water', 'green', 'campus', 'buildings']) if ((LY[k] || []).length) base[k] = L.polygon(multi(k), opt({ stroke: false, fillOpacity: 1 })).addTo(map);
+    // Water, parks and campuses sit in their own layer under the building outlines; streets and routes go on top.
+    map.createPane('areas').style.zIndex = 150;
+    const areaCanvas = L.canvas({ padding: 0.5, pane: 'areas' });
+    for (const k of ['water', 'green', 'campus']) if ((LY[k] || []).length) base[k] = L.polygon(multi(k), { renderer: areaCanvas, interactive: false, stroke: false, fillOpacity: 1 }).addTo(map);
+    // Building outlines are drawn into map tiles, only from street-level zoom (16) up and only for the tiles in view, one
+    // tile at a time, so opening and moving the map stay quick on budget phones. (Drawn all at once, the pilot map's
+    // 29,878 outlines kept an itel S23 busy for about 6.6 s while opening.) Tiles already drawn are kept while the map moves.
+    const BLD = LY.buildings || [];
+    let bldIndex = null, bldColor = null;
+    function buildingIndex() {                          // made the first time buildings are drawn
+      if (bldIndex) return bldIndex;
+      const CELL = 1 / 65536, rings = [], grid = new Map();   // positions in world units (0-1, Web Mercator); cells ~560 m
+      for (let r = 0; r < BLD.length; r++) {
+        const ring = BLD[r], pts = new Float64Array(ring.length * 2);
+        let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+        for (let i = 0; i < ring.length; i++) {
+          const x = (ring[i][1] + 180) / 360, sn = Math.sin(ring[i][0] * Math.PI / 180);
+          const y = 0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI);
+          pts[2 * i] = x; pts[2 * i + 1] = y;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+        rings.push({ pts, x0, y0, x1, y1 });
+        for (let gx = Math.floor(x0 / CELL); gx <= Math.floor(x1 / CELL); gx++)
+          for (let gy = Math.floor(y0 / CELL); gy <= Math.floor(y1 / CELL); gy++) {
+            const key = gx * 1e6 + gy;
+            if (!grid.has(key)) grid.set(key, []);
+            grid.get(key).push(r);
+          }
+      }
+      return (bldIndex = { CELL, rings, grid });
+    }
+    const BuildingTiles = L.GridLayer.extend({
+      createTile(coords, done) {
+        const tile = L.DomUtil.create('canvas', 'leaflet-tile'), size = this.getTileSize();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        tile.width = size.x * dpr; tile.height = size.y * dpr;
+        setTimeout(() => { drawBuildings(tile, coords, size, dpr); done(null, tile); }, 0);   // each tile in its own task
+        return tile;
+      },
+    });
+    function drawBuildings(tile, coords, size, dpr) {
+        const ctx = tile.getContext('2d'), { CELL, rings, grid } = buildingIndex();
+        const n = Math.pow(2, coords.z), sx = size.x * n, sy = size.y * n;     // world units to tile pixels
+        const tx0 = coords.x / n, ty0 = coords.y / n, tx1 = (coords.x + 1) / n, ty1 = (coords.y + 1) / n;
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = bldColor || tk().building;
+        ctx.beginPath();
+        const seen = new Set();
+        for (let gx = Math.floor(tx0 / CELL); gx <= Math.floor(tx1 / CELL); gx++)
+          for (let gy = Math.floor(ty0 / CELL); gy <= Math.floor(ty1 / CELL); gy++)
+            for (const r of grid.get(gx * 1e6 + gy) || []) {
+              if (seen.has(r)) continue;
+              seen.add(r);
+              const R = rings[r];
+              if (R.x1 < tx0 || R.x0 > tx1 || R.y1 < ty0 || R.y0 > ty1) continue;
+              const pt = R.pts;
+              ctx.moveTo((pt[0] - tx0) * sx, (pt[1] - ty0) * sy);
+              for (let i = 2; i < pt.length; i += 2) ctx.lineTo((pt[i] - tx0) * sx, (pt[i + 1] - ty0) * sy);
+              ctx.closePath();
+            }
+        ctx.fill();
+    }
+    const BLD_ZOOM = 16;
+    const buildingTiles = BLD.length ? new BuildingTiles({ minZoom: BLD_ZOOM, maxZoom: 19, updateWhenZooming: false, keepBuffer: 2 }).addTo(map) : null;
     const edge = (LY.border || []).length ? L.polyline(LY.border, opt({ dashArray: '6 6', lineCap: 'butt' })).addTo(map) : null;
     // Streets are drawn in square chunks about 2 km wide. A chunk's layers are made the first time it comes into view
     // and taken off the map while it is out of view, so a city-wide map starts and pans about as fast as one area.
@@ -2713,7 +2776,9 @@ document.documentElement.lang = 'en';   // the page language, for screen readers
       if (base.water) base.water.setStyle({ fillColor: c.water });
       if (base.green) base.green.setStyle({ fillColor: c.green });
       if (base.campus) base.campus.setStyle({ fillColor: c.campus });
-      if (base.buildings) base.buildings.setStyle({ fillColor: c.building, fillOpacity: z >= 15 ? 1 : 0.6 });
+      // a new colour (dark mode): redraw the tiles in view. (Leaflet's redraw ignores the layer's minimum zoom, so only
+      // when zoomed in; below it there are no tiles, and new ones get the new colour.)
+      if (buildingTiles && c.building !== bldColor) { bldColor = c.building; if (z >= BLD_ZOOM) buildingTiles.redraw(); }
       Object.assign(roadStyle, { minorCase: { color: c.casing, weight: 6 * f }, majorCase: { color: c.casing, weight: 9.5 * f },
         path: { color: c.path, weight: 2.2 * f }, minor: { color: c.road, weight: 4.2 * f }, major: { color: c.major, weight: 7 * f } });
       for (const ch of chunks.values()) for (const k of ROAD) if (ch.ly[k]) ch.ly[k].setStyle(roadStyle[k]);
